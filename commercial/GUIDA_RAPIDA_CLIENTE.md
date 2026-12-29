@@ -22,7 +22,8 @@ Requisiti: **Windows 10 o 11**, connessione a Internet, Second Life.
 
 ## 2. Installa il programma sul PC
 
-1. Scarica il file `ROCKK-STYLE-win64.zip` dal link che ricevi.
+1. Scarica il file `ROCKK-STYLE-win64.zip` da questo indirizzo:
+   `https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0/ROCKK-STYLE-win64.zip`
 2. Fai clic con il tasto destro sul file e scegli **Estrai tutto**.
 3. Apri la cartella estratta e fai doppio clic su **`ROCKK STYLE.exe`**.
 4. Si apre la finestra del programma. Tieni la finestra aperta mentre usi il prodotto.
@@ -118,7 +119,8 @@ Limiti reali del sistema: massimo 16.000 byte per spettacolo, tempi arrotondati 
 1. Crea un linkset: root + 13 prim pulsanti linkati, con nomi:
    `BTN_HOME BTN_FIREWORKS BTN_TEXT BTN_IMAGE BTN_DRAW BTN_ANIM BTN_COLORS BTN_EFFECTS BTN_TIMELINE BTN_PREVIEW BTN_PROJECTS BTN_PLAY BTN_STOP`.
 2. Metti nel root la notecard `rockk_config` con la stringa `ROCKK1|...` del ricevitore.
-3. Per il pulsante di scaricamento aggiungi una riga: `web=https://tuo-sito/ROCKK-STYLE-win64.zip`.
+3. Per il pulsante di scaricamento aggiungi una riga:
+   `web=https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0/ROCKK-STYLE-win64.zip`.
 4. Inserisci `rockk_hud.lsl` nel root e indossa l'oggetto come HUD.
 5. `BTN_PLAY` avvia lo spettacolo pronto, `BTN_STOP` lo ferma. Gli altri pulsanti aprono il link web.
 
