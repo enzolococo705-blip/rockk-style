@@ -1,0 +1,472 @@
+// ROCKK STYLE - FIREWORKS ART CREATOR - backend
+// Zero dependencies. Run: node server/server.js
+// Env: PORT (default 8080), HOST (default 127.0.0.1), ROCKK_DATA (data folder)
+// Demo version: node server/server.js --demo   (or ROCKK_DEMO=1)
+'use strict';
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { JsonStore } = require('./lib/store');
+const compiler = require('./lib/compiler');
+const limits = require('./lib/limits');
+const DEMO = limits.isDemo();
+const LIMITS = limits.getLimits(DEMO);
+const DEMO_TEXT = 'Versione DEMO: passa alla versione completa per togliere questo limite.';
+
+const ROOT = path.resolve(__dirname, '..');
+const WEB_DIR = path.join(ROOT, 'web');
+const DATA_DIR = process.env.ROCKK_DATA || path.join(ROOT, 'data');
+const PORT = Number(process.env.PORT || 8080);
+const HOST = process.env.HOST || '127.0.0.1';
+const CHUNK_SIZE = 3000; // bytes per chunk sent to LSL
+const ONLINE_WINDOW_MS = 12000;
+
+const projects = new JsonStore(path.join(DATA_DIR, 'projects.json'), { projects: [] });
+
+// channel -> { key, lastSeen, receiverState, pending, show, pendingFx }
+const channels = new Map();
+
+// ---------- direct mode: il ricevitore in Second Life da un suo indirizzo (http-in) ----------
+const REMOTE_CHUNK = 1000; // caratteri per richiesta al ricevitore
+const REMOTE_GAP_MS = 1100; // pausa tra i blocchi (Second Life limita le richieste)
+let remote = { url: '', channel: '', key: '', link: '' };
+let remotePush = Promise.resolve();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function remotePost(body) {
+  let r;
+  try {
+    r = await fetch(remote.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body });
+  } catch {
+    throw Object.assign(new Error('Ricevitore non raggiungibile: controlla che il ricevitore in Second Life sia acceso.'), { status: 502 });
+  }
+  if (!r.ok) throw Object.assign(new Error('Il ricevitore in Second Life ha risposto con errore ' + r.status + '.'), { status: 502 });
+  return r.text();
+}
+
+function parseRemoteLink(linkRaw) {
+  const link = String(linkRaw || '').trim();
+  if (!link) return { ok: true, url: '', channel: '', key: '' };
+  if (!/^ROCKK1\|/.test(link)) return { ok: false, error: 'Stringa non valida: deve iniziare con ROCKK1|' };
+  const parts = link.split('|').map((s) => s.trim());
+  const url = (parts[1] || '').replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url)) return { ok: false, error: 'Indirizzo nella stringa non valido.' };
+  const local = /^https?:\/\/(127\.|localhost|\[::1\])/i.test(url);
+  if (local && process.env.ROCKK_ALLOW_LOCAL !== '1') return { ok: false, error: 'La stringa contiene 127.0.0.1: non e la stringa del ricevitore in Second Life.' };
+  return { ok: true, url, channel: cleanChannel(parts[2]) || 'rockk-demo', key: cleanKey(parts[3]) || 'rockk-demo-key' };
+}
+
+// Invia lo spettacolo al ricevitore in blocchi, poi e pronto per PLAY.
+function queueShow(id, text) {
+  remotePush = remotePush.catch(() => {}).then(async () => {
+    const buf = Buffer.from(text, 'utf8');
+    const total = Math.max(1, Math.ceil(buf.length / REMOTE_CHUNK));
+    for (let i = 0; i < total; i++) {
+      const part = buf.subarray(i * REMOTE_CHUNK, (i + 1) * REMOTE_CHUNK).toString('utf8');
+      await remotePost('SHOW ' + id + ' ' + (i + 1) + ' ' + total + ' ' + part);
+      if (i < total - 1) await sleep(REMOTE_GAP_MS);
+    }
+    await sleep(300);
+  });
+  return remotePush;
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function send(res, status, body, headers = {}) {
+  const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+  res.writeHead(status, { 'Content-Length': buf.length, 'Cache-Control': 'no-store', ...headers });
+  res.end(buf);
+}
+function json(res, status, obj) {
+  send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8' });
+}
+function readBody(req, limit = 4 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); }
+      catch { reject(Object.assign(new Error('Invalid JSON'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function newId(prefix = '') {
+  return prefix + crypto.randomBytes(6).toString('hex');
+}
+
+function cleanChannel(v) {
+  return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
+}
+function cleanKey(v) {
+  return String(v || '').trim().slice(0, 80);
+}
+
+// Returns the channel state when channel + key are valid, else null.
+function authChannel(channelRaw, keyRaw, create = false) {
+  const channel = cleanChannel(channelRaw);
+  const key = cleanKey(keyRaw);
+  if (!channel || !key) return null;
+  let ch = channels.get(channel);
+  if (!ch) {
+    if (!create) return null;
+    ch = { key, lastSeen: 0, receiverState: 'idle', pending: null, show: null, lastShowId: null, schedule: null };
+    channels.set(channel, ch);
+    return ch;
+  }
+  // The first client sets the channel key; every later request must match it.
+  if (ch.key !== key) return null;
+  return ch;
+}
+
+function channelStatus(channel) {
+  const ch = channels.get(channel);
+  if (!ch) return { online: false, playing: false, showId: null, duration: 0, receiverState: 'idle' };
+  const online = Date.now() - ch.lastSeen < ONLINE_WINDOW_MS;
+  return {
+    online,
+    playing: online && ch.receiverState === 'playing',
+    showId: ch.lastShowId,
+    duration: ch.show ? ch.show.duration : 0,
+    lastSeen: ch.lastSeen || null,
+    receiverState: online ? ch.receiverState : 'offline',
+    scheduledAt: ch.schedule ? ch.schedule.at : null,
+  };
+}
+
+// Stores a compiled show for a channel and marks it pending for the receiver.
+function armShow(ch, project) {
+  const result = compiler.compile(project);
+  if (result.bytes > result.maxBytes) {
+    return { ok: false, error: 'Spettacolo troppo grande per il ricevitore.', warnings: result.warnings, bytes: result.bytes, maxBytes: result.maxBytes };
+  }
+  if (result.cues < 1) {
+    return { ok: false, error: 'La timeline e vuota: aggiungi almeno un cue.', warnings: result.warnings };
+  }
+  const show = {
+    id: newId('show_'),
+    text: result.text,
+    bytes: result.bytes,
+    duration: result.duration,
+    cues: result.cues,
+    createdAt: Date.now(),
+  };
+  ch.show = show;
+  ch.pending = { type: 'play', showId: show.id };
+  return { ok: true, showId: show.id, bytes: result.bytes, duration: result.duration, cues: result.cues, warnings: result.warnings, preview: result.text.split('\n').slice(0, 6) };
+}
+
+function normalizeProject(body, existingId) {
+  const p = body && typeof body === 'object' ? body : {};
+  const name = String(p.name || 'Senza titolo').slice(0, 80);
+  const layers = Array.isArray(p.layers) ? p.layers.slice(0, LIMITS.maxLayers) : [];
+  const timeline = Array.isArray(p.timeline) ? p.timeline.slice(0, LIMITS.maxCues) : [];
+  const receiver = { maxPoints: Math.min(LIMITS.maxMaxPoints, Math.max(1, Math.round(Number(p.receiver && p.receiver.maxPoints) || 32))) };
+  return {
+    id: existingId || (typeof p.id === 'string' && /^[a-z0-9_-]{1,40}$/i.test(p.id) ? p.id : newId('prj_')),
+    name,
+    description: String(p.description || '').slice(0, 400),
+    layers,
+    timeline,
+    receiver,
+    schedule: p.schedule && typeof p.schedule === 'object' ? { startAt: p.schedule.startAt || null, repeat: Math.max(0, Math.min(100, Math.round(Number(p.schedule.repeat) || 0))) } : { startAt: null, repeat: 0 },
+  };
+}
+
+async function handleApi(req, res, url) {
+  const p = url.pathname;
+  const method = req.method;
+
+  if (p === '/api/health' && method === 'GET') {
+    return json(res, 200, {
+      ok: true, name: 'ROCKK STYLE', version: '0.1.0-prototype', maxShowBytes: compiler.MAX_SHOW_BYTES, time: Date.now(),
+      demo: DEMO,
+      limits: {
+        maxProjects: LIMITS.maxProjects, maxLayers: LIMITS.maxLayers, maxCues: LIMITS.maxCues,
+        maxMaxPoints: LIMITS.maxMaxPoints, schedule: LIMITS.schedule, textureWatermark: LIMITS.textureWatermark,
+      },
+    });
+  }
+
+  // ---------- Projects ----------
+  if (p === '/api/projects' && method === 'GET') {
+    const db = await projects.read();
+    return json(res, 200, { projects: db.projects.map((x) => ({ ...x, layers: undefined })) });
+  }
+  if (p === '/api/projects' && method === 'POST') {
+    const body = await readBody(req);
+    const db = await projects.read();
+    const list = db.projects;
+    const idx = body.id ? list.findIndex((x) => x.id === body.id) : -1;
+    if (idx >= 0) {
+      const next = normalizeProject(body, list[idx].id);
+      next.createdAt = list[idx].createdAt || Date.now();
+      next.updatedAt = Date.now();
+      list[idx] = next;
+      await projects.write(() => {});
+      return json(res, 200, { project: next, list: list.map((x) => ({ ...x, layers: undefined })) });
+    }
+    if (list.length >= LIMITS.maxProjects) {
+      return json(res, 400, { error: DEMO ? `Versione DEMO: puoi salvare ${LIMITS.maxProjects} solo progetto. ${DEMO_TEXT}` : `Libreria piena (${LIMITS.maxProjects} progetti).` });
+    }
+    const next = normalizeProject(body);
+    next.createdAt = Date.now();
+    next.updatedAt = Date.now();
+    await projects.write((db2) => { db2.projects.push(next); });
+    return json(res, 201, { project: next });
+  }
+  let m = /^\/api\/projects\/([a-z0-9_-]+)$/i.exec(p);
+  if (m && method === 'GET') {
+    const db = await projects.read();
+    const found = db.projects.find((x) => x.id === m[1]);
+    if (!found) return json(res, 404, { error: 'Progetto non trovato.' });
+    return json(res, 200, { project: found });
+  }
+  if (m && method === 'DELETE') {
+    const db = await projects.read();
+    const before = db.projects.length;
+    await projects.write((db2) => { db2.projects = db2.projects.filter((x) => x.id !== m[1]); });
+    if (before === db.projects.length) return json(res, 404, { error: 'Progetto non trovato.' });
+    return json(res, 200, { ok: true });
+  }
+  m = /^\/api\/projects\/([a-z0-9_-]+)\/duplicate$/i.exec(p);
+  if (m && method === 'POST') {
+    const db = await projects.read();
+    const found = db.projects.find((x) => x.id === m[1]);
+    if (!found) return json(res, 404, { error: 'Progetto non trovato.' });
+    if (db.projects.length >= LIMITS.maxProjects) {
+      return json(res, 400, { error: DEMO ? `Versione DEMO: puoi salvare ${LIMITS.maxProjects} solo progetto. ${DEMO_TEXT}` : `Libreria piena (${LIMITS.maxProjects} progetti).` });
+    }
+    const copy = { ...structuredClone(found), id: newId('prj_'), name: (found.name + ' (copia)').slice(0, 80), createdAt: Date.now(), updatedAt: Date.now() };
+    await projects.write((db2) => { db2.projects.push(copy); });
+    return json(res, 201, { project: copy });
+  }
+
+  // ---------- Web -> in-world ----------
+  if (p === '/api/show' && method === 'POST') {
+    const body = await readBody(req);
+    const ch = authChannel(body.channel, body.key, true);
+    if (!ch) return json(res, 400, { error: 'Canale o chiave non validi (chiave diversa da quella gia registrata).' });
+    const rawProject = body.project || {};
+    const rawLayers = Array.isArray(rawProject.layers) ? rawProject.layers.length : 0;
+    const rawCues = Array.isArray(rawProject.timeline) ? rawProject.timeline.length : 0;
+    const rawScheduleAt = Number(body.scheduleAt) || 0;
+    const rawRepeat = Math.max(0, Math.round(Number(body.repeat) || 0));
+    if (DEMO) {
+      if (rawLayers > LIMITS.maxLayers) return json(res, 400, { error: `Versione DEMO: massimo ${LIMITS.maxLayers} livelli (ne hai ${rawLayers}). ${DEMO_TEXT}`, demoLimit: 'layers' });
+      if (rawCues > LIMITS.maxCues) return json(res, 400, { error: `Versione DEMO: massimo ${LIMITS.maxCues} elementi nella timeline (ne hai ${rawCues}). ${DEMO_TEXT}`, demoLimit: 'cues' });
+      if (!LIMITS.schedule && (rawScheduleAt > Date.now() + 1000 || rawRepeat > 0)) {
+        return json(res, 400, { error: `Versione DEMO: gli spettacoli programmati non sono disponibili. ${DEMO_TEXT}`, demoLimit: 'schedule' });
+      }
+    }
+    const project = normalizeProject(body.project, body.project && body.project.id);
+    const armed = armShow(ch, project);
+    if (!armed.ok) return json(res, 400, armed);
+    if (remote.url) {
+      if (Number(body.scheduleAt) > Date.now() + 1000 || Number(body.repeat) > 0) {
+        return json(res, 400, { error: 'Gli spettacoli programmati non sono disponibili con il collegamento diretto al ricevitore.' });
+      }
+      queueShow(armed.showId, ch.show.text).catch(() => {});
+      return json(res, 200, { ...armed, prepared: !!body.prepareOnly, remote: true });
+    }
+    const scheduleAt = Number(body.scheduleAt) || 0;
+    const repeat = Math.max(0, Math.min(100, Math.round(Number(body.repeat) || 0)));
+    if (scheduleAt > Date.now() + 1000) {
+      // Automatic show: the receiver starts it from the poll loop at the given time.
+      ch.pending = null;
+      ch.schedule = { at: scheduleAt, repeat, gapMs: Math.max(2000, (armed.duration + 2) * 1000), showId: armed.showId };
+    } else if (body.prepareOnly) {
+      ch.pending = null;
+      ch.schedule = null;
+    } else {
+      ch.schedule = null;
+    }
+    return json(res, 200, { ...armed, prepared: !!body.prepareOnly, scheduledAt: scheduleAt > Date.now() ? scheduleAt : null });
+  }
+  if (p === '/api/command' && method === 'POST') {
+    const body = await readBody(req);
+    const ch = authChannel(body.channel, body.key, true);
+    if (!ch) return json(res, 400, { error: 'Canale o chiave non validi.' });
+    const action = String(body.action || '').toUpperCase();
+    if (remote.url) {
+      if (action === 'STOP' || action === 'CLEAR') {
+        await remotePost('STOP');
+        if (action === 'CLEAR') ch.show = null;
+        return json(res, 200, { ok: true, action, remote: true });
+      }
+      if (action === 'PLAY') {
+        if (!ch.show) return json(res, 400, { error: 'Nessuno spettacolo pronto. Premi prima INVIA A SECOND LIFE.' });
+        await remotePush.catch(() => {});
+        await remotePost('PLAY');
+        return json(res, 200, { ok: true, action: 'PLAY', showId: ch.show.id, duration: ch.show.duration, remote: true });
+      }
+      if (action === 'FX') {
+        const fx = body.fx && typeof body.fx === 'object' ? body.fx : {};
+        const line = compiler.fxLine(0.25, fx) + '\nEND\n';
+        const show = { id: newId('fx_'), text: line, bytes: Buffer.byteLength(line), duration: Number(fx.duration) || 1.2, cues: 1, createdAt: Date.now() };
+        ch.show = show;
+        queueShow(show.id, show.text).catch(() => {});
+        await remotePush.catch(() => {});
+        await remotePost('PLAY');
+        return json(res, 200, { ok: true, action: 'FX', line: line.trim(), showId: show.id, remote: true });
+      }
+      return json(res, 400, { error: 'Azione non supportata: ' + action });
+    }
+    if (action === 'STOP') {
+      ch.pending = { type: 'stop' };
+      ch.schedule = null;
+      ch.receiverState = 'idle';
+      return json(res, 200, { ok: true, action: 'STOP' });
+    }
+    if (action === 'PLAY') {
+      if (!ch.show) return json(res, 400, { error: 'Nessuno spettacolo pronto. Premi prima INVIA A SECOND LIFE.' });
+      ch.pending = { type: 'play', showId: ch.show.id };
+      return json(res, 200, { ok: true, action: 'PLAY', showId: ch.show.id, duration: ch.show.duration });
+    }
+    if (action === 'FX') {
+      const fx = body.fx && typeof body.fx === 'object' ? body.fx : {};
+      const line = compiler.fxLine(0.25, fx) + '\nEND\n';
+      const show = { id: newId('fx_'), text: line, bytes: Buffer.byteLength(line), duration: Number(fx.duration) || 1.2, cues: 1, createdAt: Date.now() };
+      ch.show = show;
+      ch.pending = { type: 'play', showId: show.id };
+      return json(res, 200, { ok: true, action: 'FX', line: line.trim(), showId: show.id });
+    }
+    if (action === 'CLEAR') {
+      ch.pending = { type: 'stop' };
+      ch.schedule = null;
+      ch.show = null;
+      return json(res, 200, { ok: true, action: 'CLEAR' });
+    }
+    return json(res, 400, { error: 'Azione non supportata: ' + action });
+  }
+  if (p === '/api/remote' && method === 'GET') {
+    return json(res, 200, { linked: !!remote.url, link: remote.link });
+  }
+  if (p === '/api/remote' && method === 'POST') {
+    const body = await readBody(req);
+    const parsed = parseRemoteLink(body.link);
+    if (!parsed.ok) return json(res, 400, { error: parsed.error });
+    remote = { url: parsed.url, channel: parsed.channel, key: parsed.key, link: parsed.url ? 'ROCKK1|' + parsed.url + '|' + parsed.channel + '|' + parsed.key : '' };
+    if (remote.channel) {
+      const ch = authChannel(remote.channel, remote.key, true);
+      if (ch) ch.lastSeen = Date.now();
+    }
+    return json(res, 200, { ok: true, linked: !!remote.url, link: remote.link });
+  }
+  if (p === '/api/link' && method === 'GET') {
+    // Stringa da copiare nella notecard rockk_config (HUD e ricevitore).
+    const channel = cleanChannel(url.searchParams.get('channel')) || 'rockk-demo';
+    const key = cleanKey(url.searchParams.get('key')) || 'rockk-demo-key';
+    let base = String(process.env.ROCKK_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+    if (!base) {
+      const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'http';
+      base = proto + '://' + (req.headers.host || '127.0.0.1:8080');
+    }
+    return send(res, 200, `ROCKK1|${base}|${channel}|${key}|${base}/`, { 'Content-Type': 'text/plain; charset=utf-8' });
+  }
+  if (p === '/api/status' && method === 'GET') {
+    const channel = cleanChannel(url.searchParams.get('channel'));
+    const st = channelStatus(channel);
+    if (remote.url) { st.online = true; if (st.receiverState === 'offline') st.receiverState = 'idle'; }
+    return json(res, 200, { channel, remote: !!remote.url, ...st });
+  }
+
+  // ---------- In-world (LSL receiver) ----------
+  if (p === '/api/sl/poll' && method === 'GET') {
+    const ch = authChannel(url.searchParams.get('channel'), url.searchParams.get('key'));
+    if (!ch) return send(res, 403, 'DENIED', { 'Content-Type': 'text/plain' });
+    ch.lastSeen = Date.now();
+    const st = String(url.searchParams.get('st') || '');
+    if (st === '1' || st === '0') ch.receiverState = st === '1' ? 'playing' : 'idle';
+    // Automatic show: arm the play when the scheduled time is reached.
+    if (!ch.pending && ch.schedule && Date.now() >= ch.schedule.at) {
+      if (ch.show && ch.show.id === ch.schedule.showId) {
+        ch.pending = { type: 'play', showId: ch.schedule.showId };
+        if (ch.schedule.repeat > 0) {
+          ch.schedule.at = Date.now() + ch.schedule.gapMs;
+          ch.schedule.repeat -= 1;
+        } else {
+          ch.schedule = null;
+        }
+      } else {
+        ch.schedule = null;
+      }
+    }
+    const pending = ch.pending;
+    ch.pending = null;
+    if (pending && pending.type === 'stop') return send(res, 200, 'STOP', { 'Content-Type': 'text/plain' });
+    if (pending && pending.type === 'play' && ch.show && ch.show.id === pending.showId) {
+      ch.lastShowId = ch.show.id;
+      return send(res, 200, `SHOW ${ch.show.id} ${ch.show.bytes}`, { 'Content-Type': 'text/plain' });
+    }
+    return send(res, 200, 'NONE', { 'Content-Type': 'text/plain' });
+  }
+  if (p === '/api/sl/show' && method === 'GET') {
+    const ch = authChannel(url.searchParams.get('channel'), url.searchParams.get('key'));
+    if (!ch) return send(res, 403, 'DENIED', { 'Content-Type': 'text/plain' });
+    ch.lastSeen = Date.now();
+    const id = url.searchParams.get('id');
+    const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+    if (!ch.show || ch.show.id !== id) return send(res, 404, 'EXPIRED', { 'Content-Type': 'text/plain' });
+    const buf = Buffer.from(ch.show.text, 'utf8');
+    return send(res, 200, buf.subarray(offset, offset + CHUNK_SIZE), { 'Content-Type': 'text/plain' });
+  }
+
+  return json(res, 404, { error: 'Endpoint non trovato.' });
+}
+
+function serveStatic(req, res, url) {
+  let rel = decodeURIComponent(url.pathname);
+  if (rel === '/') rel = '/index.html';
+  const file = path.normalize(path.join(WEB_DIR, rel));
+  if (!file.startsWith(WEB_DIR)) return send(res, 403, 'Forbidden');
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain; charset=utf-8' });
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    send(res, 200, data, { 'Content-Type': type });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname.startsWith('/api/')) await handleApi(req, res, url);
+    else serveStatic(req, res, url);
+  } catch (err) {
+    const status = err.status || 500;
+    if (url.pathname.startsWith('/api/')) json(res, status, { error: err.message || 'Errore interno' });
+    else send(res, status, 'Errore');
+  }
+});
+
+if (require.main === module) {
+  server.listen(PORT, HOST, () => {
+    console.log(`ROCKK STYLE backend su http://${HOST}:${PORT}`);
+    console.log(`Dati: ${DATA_DIR}`);
+    console.log(DEMO ? 'Modalita: DEMO (limiti attivi)' : 'Modalita: completa');
+  });
+}
+
+module.exports = { server, channels };

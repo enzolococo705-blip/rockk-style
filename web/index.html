@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROCKK STYLE – Fireworks Art Creator</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><b>ROCKK</b> STYLE<span>FIREWORKS ART CREATOR</span></div>
+    <div class="grow"><input id="projectName" type="text" placeholder="Nome progetto" aria-label="Nome progetto"></div>
+    <div class="conn">
+      <label>Canale <input id="channel" type="text" placeholder="rockk-demo" aria-label="Canale"></label>
+      <label>Chiave <input id="key" type="password" placeholder="chiave" aria-label="Chiave"></label>
+      <span id="statusPill" class="pill off"><i></i><span id="statusText">ricevitore offline</span></span>
+    </div>
+  </header>
+  <div id="demoBanner" class="demo-banner" hidden></div>
+  <div class="layout">
+    <nav id="nav" aria-label="Sezioni"></nav>
+    <main id="panel"></main>
+    <aside id="side">
+      <div class="stage-wrap" id="stageWrap">
+        <canvas id="preview"></canvas>
+      </div>
+      <div class="stage-tabs" id="stageTabs">
+        <button class="btn sm" data-mode="layer">Livello</button>
+        <button class="btn sm" data-mode="story">Spettacolo</button>
+      </div>
+      <div class="transport" id="transport">
+        <button class="btn sm primary" id="btnPreviewPlay">▶ Anteprima</button>
+        <input type="range" id="previewTime" min="0" max="10" step="0.05" value="0" aria-label="Tempo anteprima">
+        <span class="time" id="previewClock">0.00 / 0.00</span>
+      </div>
+      <div>
+        <h3 style="margin-top:4px">Livelli</h3>
+        <div class="layer-list" id="layerList"></div>
+        <div class="btns" style="margin-top:8px">
+          <button class="btn sm" id="btnNewLayer">+ Nuovo livello</button>
+          <button class="btn sm" id="btnDupLayer">Duplica</button>
+          <button class="btn sm danger" id="btnDelLayer">Elimina</button>
+        </div>
+      </div>
+      <div class="note small" id="stageHint">Scegli un livello o aggiungine uno dagli strumenti.</div>
+    </aside>
+  </div>
+</div>
+<div id="toasts"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "rockk-style-fireworks-art-creator",
+  "version": "0.1.0-prototype",
+  "private": true,
+  "description": "ROCKK STYLE - FIREWORKS ART CREATOR - advanced AI fireworks system for Second Life (prototype)",
+  "scripts": {
+    "start": "node server/server.js",
+    "demo": "node server/server.js --demo",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

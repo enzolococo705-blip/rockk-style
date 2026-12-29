@@ -1,0 +1,26 @@
+NOTECARD DEL RICEVITORE  (nome file: rockk_config)
+Contenuto consigliato, una riga per valore:
+channel=rockk-demo
+key=rockk-demo-key
+
+SUONI (facoltativi, solo ricevitore)
+Metti l'UUID del suono caricato in Second Life (Inventario > Carica > Suono):
+sound_burst=11111111-2222-3333-4444-555555555555
+sound_launch=11111111-2222-3333-4444-555555555555
+sound_finale=11111111-2222-3333-4444-555555555555
+sound_volume=1.0
+Se una riga manca, quel suono non parte.
+
+NOTECARD DELLA HUD  (nome file: rockk_config)
+Metti una sola riga con la stringa che il ricevitore dice in chat
+(tocca il ricevitore per sentirla di nuovo). Esempio:
+ROCKK1|http://sim1234.agni.lindenlab.com:12046/cap/abcdef00-1111-2222-3333-444455556666|rockk-demo|rockk-demo-key
+
+Nel programma PC non serve nessuna notecard: incolla la stessa stringa
+nel riquadro "Collega il ricevitore in Second Life" e premi Collega.
+
+LINK PER IL PULSANTE DI SCARICAMENTO (solo HUD)
+Aggiungi nella notecard della HUD una riga con l'indirizzo del programma,
+per esempio:
+web=https://tuo-sito.example/ROCKK-STYLE-win64.zip
+Con questa riga i pulsanti della HUD aprono il link di scaricamento.
