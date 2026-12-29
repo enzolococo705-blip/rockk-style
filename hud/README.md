@@ -105,7 +105,7 @@ Carica immagine; costo L$). Poi, con la HUD in modifica:
    server=https://tuo-indirizzo-pubblico
    channel=rockk-demo
    key=rockk-demo-key
-   web=https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0/ROCKK-STYLE-win64.zip
+   web=https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0.0/ROCKK-STYLE-win64.zip
    ```
 3. Apri lo script e premi **Salva**.
 4. Tasto destro → **Take** (Prendi), poi dall'inventario: tasto destro → **Attach** →

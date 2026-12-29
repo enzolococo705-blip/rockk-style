@@ -22,5 +22,5 @@ nel riquadro "Collega il ricevitore in Second Life" e premi Collega.
 LINK PER IL PULSANTE DI SCARICAMENTO (solo HUD)
 Aggiungi nella notecard della HUD una riga con l'indirizzo del programma,
 per esempio:
-web=https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0/ROCKK-STYLE-win64.zip
+web=https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0.0/ROCKK-STYLE-win64.zip
 Con questa riga i pulsanti della HUD aprono il link di scaricamento.

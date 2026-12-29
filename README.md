@@ -20,7 +20,7 @@ Il programma è nella pagina **Releases** di questo repository:
 
 1. Apri **Releases** (colonna a destra).
 2. Scarica `ROCKK-STYLE-win64.zip`, oppure usa il link diretto:
-   https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0/ROCKK-STYLE-win64.zip
+   https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0.0/ROCKK-STYLE-win64.zip
 3. Estrai tutto e apri `ROCKK STYLE.exe`.
 
 ## Contenuto della cartella
