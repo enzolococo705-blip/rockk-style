@@ -3,6 +3,7 @@ string CONFIG_NOTECARD = "rockk_config";
 string sndBurst = "";
 string sndLaunch = "";
 string sndFinale = "";
+string sndCrackle = "";
 float sndVolume = 1.0;
 key ncQuery = NULL_KEY;
 integer ncLine = 0;
@@ -40,7 +41,9 @@ vector toSl(vector p) { return <p.x, p.z, p.y>; }
 float clamp01(float v) { if (v < 0) return 0; if (v > 1) return 1; return v; }
 float now() { return llGetTime(); }
 integer imax(integer a, integer b) { if (a > b) return a; return b; }
-integer isSoundKey(string u) { return llStringLength(u) >= 32 && llSubStringIndex(u, "-") >= 0; }
+integer isSoundKey(string u) { return llStringLength(u) >= 32 && llSubStringIndex(u, "-") >= 0 && u != "11111111-2222-3333-4444-555555555555" && u != (string)NULL_KEY; }
+preloadSounds() { if (isSoundKey(sndLaunch)) llPreloadSound(sndLaunch); if (isSoundKey(sndBurst)) llPreloadSound(sndBurst); if (isSoundKey(sndCrackle)) llPreloadSound(sndCrackle); if (isSoundKey(sndFinale)) llPreloadSound(sndFinale); }
+playFxSound(string kind) { playFxSound(kind); } else if (kind == "SPARKLES" || kind == "STARRAIN") { if (isSoundKey(sndCrackle)) llTriggerSound(sndCrackle, sndVolume); else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); } else if (kind == "AERIAL") { if (isSoundKey(sndLaunch)) llTriggerSound(sndLaunch, sndVolume * 0.75); if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); } else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); }
 vector clampLocal(vector p) { float d = llVecMag(p); if (d > 50.0) return llVecNorm(p) * 50.0; return p; }
 
 string cleanValue(string s) {
@@ -94,34 +97,7 @@ list particleParams(string kind, vector rgb, integer count, float size, float sp
 
     if (kind == "STARRAIN") { pattern = PSYS_SRC_PATTERN_DROP; flags = flags | PSYS_PART_FOLLOW_VELOCITY_MASK; rate = 0.08; maxAge = dur; burstCount = 2; speedMin = 0.0; speedMax = 0.1; accel = -llFabs(grav) - 1.0; radius = spread * 1.6; }
     else if (kind == "FOUNTAIN") { pattern = PSYS_SRC_PATTERN_ANGLE; flags = flags | PSYS_PART_FOLLOW_VELOCITY_MASK; rate = 0.1; maxAge = dur; burstCount = imax(1, count / 8); angBegin = 0.0; angEnd = 0.35; speedMin = speed * 0.55; speedMax = speed * 0.85; accel = -llFabs(grav); radius = 0.1; }
-    else if (kind == "COMET") { pattern = PSYS_SRC_PATTERN_ANGLE; flags = flags | PSYS_PART_FOLLOW_VELOCITY_MASK; rate = 0.06; maxAge = dur + 0.4; burstCount = 3; angBegin = 0.0; angEnd = 0.04; speedMin = speed * 0.9; speedMax = speed * 1.1; accel = -llFabs(grav); radius = 0.05; }
-    else if (kind == "RING") { pattern = PSYS_SRC_PATTERN_ANGLE; rate = 0.05; maxAge = 0.1; burstCount = count; angBegin = 0.0; angEnd = PI; speedMin = speed * 0.7; speedMax = speed; accel = -llFabs(grav); radius = spread * 0.4; }
-    else if (kind == "SPIRAL") { pattern = PSYS_SRC_PATTERN_ANGLE_CONE; rate = 0.12; maxAge = dur; burstCount = imax(1, count / 10); angBegin = 0.35; angEnd = 0.95; speedMin = speed * 0.4; speedMax = speed * 0.8; accel = -llFabs(grav) * 0.3; omega = <0, 0, 1.8>; radius = 0.2; }
-    else if (kind == "WAVE") { pattern = PSYS_SRC_PATTERN_ANGLE; rate = dur / (float)imax(1, count); maxAge = 0.15; burstCount = 1; angBegin = 0.0; angEnd = PI; speedMin = speed * 0.5; speedMax = speed; accel = -llFabs(grav); radius = spread * 2.0; }
-    else if (kind == "TRAILS") { pattern = PSYS_SRC_PATTERN_EXPLODE; flags = flags | PSYS_PART_FOLLOW_VELOCITY_MASK; rate = 0.06; maxAge = 0.15; burstCount = imax(1, count / 2); speedMin = speed * 0.5; speedMax = speed; accel = -llFabs(grav); radius = spread * 0.5; }
-    else if (kind == "SPARKLES") { pattern = PSYS_SRC_PATTERN_EXPLODE; rate = dur / (float)imax(1, count); maxAge = 0.3; burstCount = 1; speedMin = 0.05; speedMax = 0.4; accel = -llFabs(grav) * 0.5; radius = spread * 2.0; size = size * 0.8; }
-    else if (kind == "AERIAL") { pattern = PSYS_SRC_PATTERN_EXPLODE; rate = 0.05; maxAge = 0.1; burstCount = count; speedMin = speed * 0.5; speedMax = speed * 1.3; accel = -llFabs(grav); radius = spread; }
-
-    return [
-        PSYS_SRC_PATTERN, pattern, PSYS_PART_FLAGS, flags,
-        PSYS_PART_START_COLOR, rgb, PSYS_PART_END_COLOR, endCol,
-        PSYS_PART_START_ALPHA, 1.0, PSYS_PART_END_ALPHA, 0.0,
-        PSYS_PART_START_SCALE, <size, size, 0>, PSYS_PART_END_SCALE, <size * 0.25, size * 0.25, 0>,
-        PSYS_PART_MAX_AGE, life, PSYS_SRC_BURST_RATE, rate,
-        PSYS_SRC_BURST_PART_COUNT, burstCount, PSYS_SRC_BURST_RADIUS, radius,
-        PSYS_SRC_BURST_SPEED_MIN, speedMin, PSYS_SRC_BURST_SPEED_MAX, speedMax,
-        PSYS_SRC_MAX_AGE, maxAge, PSYS_SRC_ACCEL, <0, 0, accel>,
-        PSYS_SRC_ANGLE_BEGIN, angBegin, PSYS_SRC_ANGLE_END, angEnd, PSYS_SRC_OMEGA, omega
-    ];
-}
-
-fireFx(string kind, vector pos, vector rgb, integer count, float size, float speed, float life, float spread, float grav, float dur) {
-    integer nl = llGetListLength(fxLinks);
-    list params = particleParams(kind, rgb, count, size, speed, life, spread, grav, dur);
-    if (nl == 0) {
-        llLinkParticleSystem(LINK_THIS, params);
-        if (kind == "COMET" || kind == "FOUNTAIN" || kind == "STARRAIN") { if (isSoundKey(sndLaunch)) llTriggerSound(sndLaunch, sndVolume); }
-        else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume);
+    else playFxSound(kind);
         return;
     }
     integer pick = 0; integer found = 0; float t = now(); float best = 1.0e9; integer i;
@@ -133,8 +109,7 @@ fireFx(string kind, vector pos, vector rgb, integer count, float size, float spe
     integer link = llList2Integer(fxLinks, pick);
     llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(pos)]);
     llLinkParticleSystem(link, params);
-    if (kind == "COMET" || kind == "FOUNTAIN" || kind == "STARRAIN") { if (isSoundKey(sndLaunch)) llTriggerSound(sndLaunch, sndVolume); }
-    else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume);
+    playFxSound(kind);
     fxBusyUntil = llListReplaceList(fxBusyUntil, [t + dur + life + 0.8], pick, pick);
 }
 
@@ -310,7 +285,7 @@ default {
 
     dataserver(key q, string data) {
         if (q != ncQuery) return;
-        if (data == EOF) { ncQuery = NULL_KEY; return; }
+        if (data == EOF) { ncQuery = NULL_KEY; preloadSounds(); return; }
         list kv = llParseString2List(llStringTrim(data, STRING_TRIM), ["="], []);
         if (llGetListLength(kv) >= 2) {
             string k = llToLower(llStringTrim(llList2String(kv, 0), STRING_TRIM));
@@ -318,6 +293,7 @@ default {
             if (k == "sound_burst") sndBurst = v;
             else if (k == "sound_launch") sndLaunch = v;
             else if (k == "sound_finale") sndFinale = v;
+            else if (k == "sound_crackle") sndCrackle = v;
             else if (k == "sound_volume") sndVolume = (float)v;
         }
         ncLine++;
@@ -327,7 +303,7 @@ default {
     link_message(integer sender, integer num, string str, key id) {
         if (num == 1) executeLine(str);
         else if (num == 10) { hideShape(); hideImg(); clearFx(); }
-        else if (num == 11 && isSoundKey(sndFinale)) llTriggerSound(sndFinale, sndVolume);
+        else if (num == 11) { preloadSounds(); if (isSoundKey(sndFinale)) llTriggerSound(sndFinale, sndVolume); }
     }
 
     timer() {

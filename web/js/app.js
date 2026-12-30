@@ -1,3 +1,4 @@
+import { playFxAudio, isAudioEnabled, setAudioEnabled, unlockAudio } from "./sound.js";
 // ROCKK STYLE - FIREWORKS ART CREATOR - web application (vanilla JS modules)
 import {
   hexToRgb, clamp, loadImage, fileToDataUrl, makeSourceThumb, sampleImage,
@@ -1644,16 +1645,7 @@ function drawStage() {
   if (l && l.visible !== false) stage.drawLayerStatic(l, { alpha: 1, t: now });
 }
 
-let lastTs = 0;
-function tick(ts) {
-  const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0);
-  lastTs = ts;
-  if (state.playing && state.stageMode === 'story') {
-    const dur = projectDuration(state.project);
-    state.previewTime += dt;
-    if (state.previewTime >= dur) state.previewTime = state.loop ? 0 : dur;
-  }
-  drawStage();
+let lastTs=0, lastFxClk=0, lastFxT=999, storyZeroDone=false; function fireStoryAudio(a,b){ for(const c of state.project.timeline){ if(c.kind!=="fx") continue; const t=Number(c.start)||0; if((a===0&&t===0&&!storyZeroDone)||(t>a&&t<=b)) playFxAudio(c.fx&&c.fx.type); } if(a===0) storyZeroDone=true; } function tick(ts){ const dt=Math.min(0.1,(ts-lastTs)/1000||0); lastTs=ts; if(state.stageMode==="fx"){ const dFx=(Number(state.fxParams.duration)||1.4)+0.5, fxT=((performance.now()-state.fxClock)/1000)%dFx; if(state.fxClock!==lastFxClk||fxT<lastFxT){ lastFxClk=state.fxClock; playFxAudio(state.fxSelected); } lastFxT=fxT; } else { lastFxClk=0; } if(state.playing&&state.stageMode==="story"){ const dur=projectDuration(state.project), prev=state.previewTime; state.previewTime+=dt; fireStoryAudio(prev,Math.min(dur,state.previewTime)); if(state.previewTime>=dur){ state.previewTime=state.loop?0:dur; if(state.loop) storyZeroDone=false; } } else { storyZeroDone=false; } drawStage();
   const clk = $('#previewClock');
   if (clk) {
     let dur, t;
@@ -1722,7 +1714,7 @@ function init() { applyUiMode(); const bm=$("#btnModeToggle"); if(bm) bm.addEven
   loadLicence();
   pollStatus();
   setInterval(pollStatus, 2500);
-  requestAnimationFrame(tick);
+  document.addEventListener("pointerdown",unlockAudio,{once:true}); const bat=$("#btnAudioToggle"); if(bat){ const updA=()=>{ const on=isAudioEnabled(); bat.textContent=on?"\uD83D\uDD0A":"\uD83D\uDD07"; bat.title=on?"Suoni anteprima attivi":"Suoni anteprima disattivati"; }; updA(); bat.addEventListener("click",()=>{ setAudioEnabled(!isAudioEnabled()); updA(); if(isAudioEnabled()) unlockAudio(); }); } requestAnimationFrame(tick);
 }
 
 init();

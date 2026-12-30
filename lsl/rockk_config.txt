@@ -8,6 +8,7 @@ Metti l'UUID del suono caricato in Second Life (Inventario > Carica > Suono):
 sound_burst=11111111-2222-3333-4444-555555555555
 sound_launch=11111111-2222-3333-4444-555555555555
 sound_finale=11111111-2222-3333-4444-555555555555
+sound_crackle=11111111-2222-3333-4444-555555555555
 sound_volume=1.0
 Se una riga manca, quel suono non parte.
 
