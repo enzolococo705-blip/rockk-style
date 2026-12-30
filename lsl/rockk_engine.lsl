@@ -1,9 +1,9 @@
 // ROCKK STYLE v4 - rockk_engine.lsl (particelle + figure + morph + schermo, parte 2 di 2)
 string CONFIG_NOTECARD = "rockk_config";
-string sndBurst = "";
-string sndLaunch = "";
-string sndFinale = "";
-string sndCrackle = "";
+string sndBurst = "1faad7fc-6222-a75d-5758-dd7124d2ea01";
+string sndLaunch = "cd94e141-9ae5-3fb3-69e4-225446e9e600";
+string sndFinale = "60534707-bfd6-3f11-4f86-b43d8aa52804";
+string sndCrackle = "b1b7220f-ad27-da17-0e98-dd0b45ef97d4";
 float sndVolume = 1.0;
 key ncQuery = NULL_KEY;
 integer ncLine = 0;
@@ -43,7 +43,8 @@ float now() { return llGetTime(); }
 integer imax(integer a, integer b) { if (a > b) return a; return b; }
 integer isSoundKey(string u) { return llStringLength(u) >= 32 && llSubStringIndex(u, "-") >= 0 && u != "11111111-2222-3333-4444-555555555555" && u != (string)NULL_KEY; }
 preloadSounds() { if (isSoundKey(sndLaunch)) llPreloadSound(sndLaunch); if (isSoundKey(sndBurst)) llPreloadSound(sndBurst); if (isSoundKey(sndCrackle)) llPreloadSound(sndCrackle); if (isSoundKey(sndFinale)) llPreloadSound(sndFinale); }
-playFxSound(string kind) { playFxSound(kind); } else if (kind == "SPARKLES" || kind == "STARRAIN") { if (isSoundKey(sndCrackle)) llTriggerSound(sndCrackle, sndVolume); else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); } else if (kind == "AERIAL") { if (isSoundKey(sndLaunch)) llTriggerSound(sndLaunch, sndVolume * 0.75); if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); } else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); }
+emitSound(string u, float vol) { if (!isSoundKey(u)) return; llTriggerSound(u, vol); llMessageLinked(LINK_THIS, 20, u + "|" + (string)vol, ""); }
+playFxSound(string kind) { if (kind == "COMET" || kind == "FOUNTAIN") { if (isSoundKey(sndLaunch)) emitSound(sndLaunch, sndVolume); else emitSound(sndBurst, sndVolume); } else if (kind == "SPARKLES" || kind == "STARRAIN") { if (isSoundKey(sndCrackle)) emitSound(sndCrackle, sndVolume); else emitSound(sndBurst, sndVolume); } else if (kind == "AERIAL") { if (isSoundKey(sndLaunch)) emitSound(sndLaunch, sndVolume * 0.75); emitSound(sndBurst, sndVolume); } else emitSound(sndBurst, sndVolume); } else if (kind == "AERIAL") { if (isSoundKey(sndLaunch)) llTriggerSound(sndLaunch, sndVolume * 0.75); if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); } else if (isSoundKey(sndBurst)) llTriggerSound(sndBurst, sndVolume); }
 vector clampLocal(vector p) { float d = llVecMag(p); if (d > 50.0) return llVecNorm(p) * 50.0; return p; }
 
 string cleanValue(string s) {
@@ -271,7 +272,7 @@ default {
         if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in basso in rockk_engine!");
         setupLinks();
         llSetTimerEvent(0.2);
-        startConfig();
+        preloadSounds(); startConfig();
         hideShape();
         hideImg();
     }
@@ -303,7 +304,7 @@ default {
     link_message(integer sender, integer num, string str, key id) {
         if (num == 1) executeLine(str);
         else if (num == 10) { hideShape(); hideImg(); clearFx(); }
-        else if (num == 11) { preloadSounds(); if (isSoundKey(sndFinale)) llTriggerSound(sndFinale, sndVolume); }
+        else if (num == 11) { preloadSounds(); emitSound(sndFinale, sndVolume); }
     }
 
     timer() {

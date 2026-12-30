@@ -288,6 +288,7 @@ default {
             return;
         }
         if (b == "PING") { llHTTPResponse(id, 200, "PONG"); return; }
+        if (llGetSubString(b, 0, 4) == "MOVE ") { list mv = llParseString2List(llDeleteSubString(b, 0, 4), [" "], []); if (llGetListLength(mv) >= 3) { vector np = llGetPos() + <(float)llList2String(mv, 0), (float)llList2String(mv, 2), (float)llList2String(mv, 1)>; if (np.x < 2.0) np.x = 2.0; if (np.x > 254.0) np.x = 254.0; if (np.y < 2.0) np.y = 2.0; if (np.y > 254.0) np.y = 254.0; if (np.z < 2.0) np.z = 2.0; if (np.z > 4090.0) np.z = 4090.0; llSetRegionPos(np); llHTTPResponse(id, 200, "MOVED|" + (string)np); return; } }
         llHTTPResponse(id, 200, "UNKNOWN");
     }
 

@@ -389,6 +389,7 @@ async function handleApi(req, res, url) {
         remote.playing = true;
         return json(res, 200, { ok: true, action: 'FX', line: line.trim(), showId: show.id, remote: true });
       }
+      if (action === 'MOVE') { const dx = Math.max(-50, Math.min(50, Number(body.dx) || 0)), dy = Math.max(-50, Math.min(50, Number(body.dy) || 0)), dz = Math.max(-50, Math.min(50, Number(body.dz) || 0)); await remotePost('MOVE ' + dx + ' ' + dy + ' ' + dz); return json(res, 200, { ok: true, action: 'MOVE', dx, dy, dz, remote: true }); }
       return json(res, 400, { error: 'Azione non supportata: ' + action });
     }
     if (action === 'STOP') {
@@ -410,13 +411,15 @@ async function handleApi(req, res, url) {
       ch.pending = { type: 'play', showId: show.id };
       return json(res, 200, { ok: true, action: 'FX', line: line.trim(), showId: show.id });
     }
+    if (action === 'MOVE') return json(res, 400, { error: 'Collega prima il ricevitore in Second Life (incolla ROCKK1|... in INIZIA) per spostarlo.' });
     if (action === 'CLEAR') {
       ch.pending = { type: 'stop' };
       ch.schedule = null;
       ch.show = null;
       return json(res, 200, { ok: true, action: 'CLEAR' });
     }
-    return json(res, 400, { error: 'Azione non supportata: ' + action });
+    if (action === 'MOVE') { const dx = Math.max(-50, Math.min(50, Number(body.dx) || 0)), dy = Math.max(-50, Math.min(50, Number(body.dy) || 0)), dz = Math.max(-50, Math.min(50, Number(body.dz) || 0)); await remotePost('MOVE ' + dx + ' ' + dy + ' ' + dz); return json(res, 200, { ok: true, action: 'MOVE', dx, dy, dz, remote: true }); }
+      return json(res, 400, { error: 'Azione non supportata: ' + action });
   }
   if (p === '/api/remote' && method === 'GET') {
     return json(res, 200, { linked: !!remote.url, link: remote.link, channel: remote.channel, key: remote.key });

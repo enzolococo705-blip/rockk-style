@@ -212,3 +212,10 @@ body.simple .conn-adv{display:none}
 .quick-btn b{font-size:14px}
 .quick-btn span{font-size:12px;color:var(--muted)}
 details.tech-box summary{cursor:pointer;color:var(--gold);font-weight:600}
+
+.move-pad{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.move-head,.move-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.move-head b{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.8px}
+.move-head select{width:auto;padding:3px 6px;font-size:12px}
+.move-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.move-grid .btn{padding:6px 4px;font-size:11px}

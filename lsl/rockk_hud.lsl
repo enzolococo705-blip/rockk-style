@@ -47,7 +47,7 @@ list SECTIONS = [
 updateText() {
     string st = "PRONTO (tocca)";
     if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") {
-        if (skyReady) st = "CIELO PRONTO (+25m)";
+        if (skyReady) st = "CIELO PRONTO (+15m)";
         else st = "INVIO IN CIELO...";
     } else if (online && playing) {
         st = "IN RIPRODUZIONE";
@@ -93,7 +93,7 @@ launchOrSend(string cmd) {
             rezTimeout = llGetTime() + 8.0;
             string objName = llGetInventoryName(INVENTORY_OBJECT, 0);
             llRezAtRoot(objName, llGetPos() + <0.0, 0.0, 2.0>, ZERO_VECTOR, ZERO_ROTATION, skyChan);
-            llOwnerSay("ROCKK HUD: mando " + objName + " in cielo (+25m)...");
+            llOwnerSay("ROCKK HUD: mando " + objName + " in cielo (+15m)...");
             updateText();
             return;
         }
@@ -151,7 +151,7 @@ openWeb(string section) {
 
 default {
     state_entry() {
-        if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in basso in rockk_hud!");
+        if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in basso in rockk_hud!"); llPreloadSound("cd94e141-9ae5-3fb3-69e4-225446e9e600"); llPreloadSound("1faad7fc-6222-a75d-5758-dd7124d2ea01"); llPreloadSound("b1b7220f-ad27-da17-0e98-dd0b45ef97d4"); llPreloadSound("60534707-bfd6-3f11-4f86-b43d8aa52804");
         llSetTimerEvent(2.5);
         startConfig();
         updateText();
@@ -240,7 +240,7 @@ default {
 
     listen(integer ch, string name, key id, string msg) {
         if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
-            if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
+            if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llTriggerSound(su, sv); } else if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
                 skyObj = id;
                 skyReady = 1;
                 rezTimeout = 0.0;
@@ -263,7 +263,7 @@ default {
             else if (msg == "Finale HUD") { launchOrSend("FINALE"); }
             else if (msg == "PLAY PC") { launchOrSend("PLAY"); }
             else if (msg == "STOP") { launchOrSend("STOP"); }
-            else if (msg == "+10m Alto") { launchOrSend("MOVE|10"); showMenu(); }
+            else if (msg == "+10m Alto") { if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") { list det = llGetObjectDetails(skyObj, [OBJECT_POS]); if (llGetListLength(det) > 0) launchOrSend("POS|" + (string)(llList2Vector(det, 0) + <0.0, 0.0, 10.0>)); } else launchOrSend("FX|BURST"); showMenu(); }
             else if (msg == "Link PC") { launchOrSend("SAY"); }
             else if (msg == "Togli Cielo") {
                 if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") llRegionSayTo(skyObj, skyChan, "DIE");
@@ -299,6 +299,6 @@ default {
             skyReady = 0;
             updateText();
         }
-        if (ready && pollEnabled) pollStatus();
+        if (skyObj != NULL_KEY && skyReady) llRegionSayTo(skyObj, skyChan, "PING"); if (ready && pollEnabled) pollStatus();
     }
 }
