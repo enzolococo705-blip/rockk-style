@@ -1500,11 +1500,13 @@ PANELS.projects = {
       const r = await api('/api/remote', { link });
       if (r.ok) {
         state.remoteLink = r.link || '';
+        if (r.channel) { state.channel = r.channel; localStorage.setItem('rockk_channel', state.channel); }
+        if (r.key) { state.key = r.key; localStorage.setItem('rockk_key', state.key); }
         inp.value = state.remoteLink;
         toast(r.linked ? 'Ricevitore in Second Life collegato.' : 'Collegamento rimosso.', 'ok', 4000);
         const ln = $('#prLinkNote', root);
         if (ln) ln.innerHTML = linkNote();
-        syncTopbar();
+        syncTopbar(); pollStatus();
       } else toast(r.error || 'Stringa non valida.', 'err', 6000);
     });
     $$('[data-load]', root).forEach((b) => b.addEventListener('click', () => loadProject(b.dataset.load)));
@@ -1673,6 +1675,8 @@ async function refreshLink() {
     if (r.ok) {
       const j = await r.json();
       const next = j.linked ? (j.link || '') : '';
+      if (j.linked && j.channel) { state.channel = j.channel; localStorage.setItem('rockk_channel', state.channel); }
+      if (j.linked && j.key) { state.key = j.key; localStorage.setItem('rockk_key', state.key); }
       if (next !== state.remoteLink) {
         state.remoteLink = next;
         const lk = $('#prLink'), ln = $('#prLinkNote');

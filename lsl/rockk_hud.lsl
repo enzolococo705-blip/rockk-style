@@ -1,26 +1,15 @@
 // =====================================================================
-//  ROCKK STYLE - FIREWORKS ART CREATOR
-//  rockk_hud.lsl  -  HUD di controllo (linkset attaccato allo schermo)
-// =====================================================================
-//  Costruzione: root prim (questo script) + un prim per ogni pulsante,
-//  linkati al root, con questi nomi esatti:
-//    BTN_HOME  BTN_FIREWORKS  BTN_TEXT  BTN_IMAGE  BTN_DRAW  BTN_ANIM
-//    BTN_COLORS  BTN_EFFECTS  BTN_TIMELINE  BTN_PREVIEW  BTN_PROJECTS
-//    BTN_PLAY  BTN_STOP
-//  Notecard nel root: "rockk_config" con la stringa data dal ricevitore:
-//    ROCKK1|http://.../cap/xxx|canale|chiave
-//  PLAY / STOP -> richiesta HTTP al ricevitore (modo diretto).
-//  La stringa si copia dal chat quando tocchi il ricevitore in-world.
-//  Il testo del root mostra lo stato del ricevitore (online / in onda).
+//  ROCKK STYLE v6 - rockk_hud.lsl (anti-5XX + fuochi in cielo)
 // =====================================================================
 
 string CONFIG_NOTECARD = "rockk_config";
 
 string serverUrl = "";
-string channel = "";
-string apiKey = "";
+string channel = "rockk-demo";
 string webUrl = "";
 integer ready = 0;
+integer pollEnabled = 0;
+integer httpErrCount = 0;
 
 integer ncLine = 0;
 key ncQuery = NULL_KEY;
@@ -30,6 +19,16 @@ integer online = 0;
 integer playing = 0;
 string lastMsg = "";
 float nextPoll = 0;
+
+integer skyChan = 0;
+integer skyListen = 0;
+key skyObj = NULL_KEY;
+integer skyReady = 0;
+string queuedCmd = "";
+float rezTimeout = 0.0;
+
+integer dlgChan = 0;
+integer dlgListen = 0;
 
 list SECTIONS = [
     "BTN_HOME", "home",
@@ -46,41 +45,75 @@ list SECTIONS = [
 ];
 
 updateText() {
-    string st = "OFFLINE";
-    if (online && playing) st = "IN RIPRODUZIONE";
-    else if (online) st = "ONLINE";
-    string txt = "ROCKK STYLE\nFIREWORKS ART CREATOR\n" + st + "\nCanale: " + channel;
+    string st = "PRONTO (tocca)";
+    if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") {
+        if (skyReady) st = "CIELO PRONTO (+25m)";
+        else st = "INVIO IN CIELO...";
+    } else if (online && playing) {
+        st = "IN RIPRODUZIONE";
+    } else if (online) {
+        st = "ONLINE";
+    }
+    string txt = "ROCKK STYLE HUD\n" + st;
     if (lastMsg != "") txt += "\n" + lastMsg;
     llSetText(txt, <1.0, 0.84, 0.36>, 1.0);
 }
 
-pollStatus() {
-    if (ready == 0 || reqStatus != NULL_KEY) return;
-    if (llGetTime() < nextPoll) return;
-    reqStatus = llHTTPRequest(serverUrl, [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 512, HTTP_VERIFY_CERT, TRUE], "");
+showMenu() {
+    if (dlgListen) llListenRemove(dlgListen);
+    dlgChan = -900000 - (integer)llFrand(500000.0);
+    dlgListen = llListen(dlgChan, "", llGetOwner(), "");
+    llDialog(llGetOwner(),
+        "ROCKK STYLE - Fuochi in cielo\nScegli un effetto o un comando:",
+        [
+            "Esplosione", "Multicolore", "Anello",
+            "Spirale", "Fontana", "Pioggia",
+            "Finale HUD", "PLAY PC", "STOP",
+            "+10m Alto", "Link PC", "Togli Cielo"
+        ],
+        dlgChan
+    );
 }
 
-sendCommand(string action) {
-    if (ready == 0) { lastMsg = "Config mancante"; updateText(); return; }
-    reqCmd = llHTTPRequest(serverUrl,
-        [HTTP_METHOD, "POST", HTTP_MIMETYPE, "text/plain", HTTP_BODY_MAXLENGTH, 512, HTTP_VERIFY_CERT, TRUE], action);
-    lastMsg = action + " inviato...";
-    updateText();
-}
-
-openWeb(string section) {
-    if (webUrl == "") { lastMsg = "web non configurato"; updateText(); return; }
-    string url = webUrl;
-    if (section != "" && section != "home") url += "?sec=" + section;
-    llLoadURL(llGetOwner(), "ROCKK STYLE Web Creator - " + section, url);
+launchOrSend(string cmd) {
+    lastMsg = "";
+    if (skyObj != NULL_KEY && llKey2Name(skyObj) != "" && skyReady) {
+        llRegionSayTo(skyObj, skyChan, cmd);
+        updateText();
+        return;
+    }
+    if (llGetInventoryNumber(INVENTORY_OBJECT) > 0) {
+        if (skyObj == NULL_KEY || llKey2Name(skyObj) == "") {
+            skyChan = -1000000 - (integer)llFrand(8000000.0);
+            if (skyListen) llListenRemove(skyListen);
+            skyListen = llListen(skyChan, "", NULL_KEY, "");
+            skyObj = NULL_KEY;
+            skyReady = 0;
+            queuedCmd = cmd;
+            rezTimeout = llGetTime() + 8.0;
+            string objName = llGetInventoryName(INVENTORY_OBJECT, 0);
+            llRezAtRoot(objName, llGetPos() + <0.0, 0.0, 2.0>, ZERO_VECTOR, ZERO_ROTATION, skyChan);
+            llOwnerSay("ROCKK HUD: mando " + objName + " in cielo (+25m)...");
+            updateText();
+            return;
+        }
+        queuedCmd = cmd;
+        return;
+    }
+    if (ready && (cmd == "PLAY" || cmd == "STOP")) {
+        reqCmd = llHTTPRequest(serverUrl, [HTTP_METHOD, "POST", HTTP_MIMETYPE, "text/plain", HTTP_BODY_MAXLENGTH, 512, HTTP_VERIFY_CERT, TRUE], cmd);
+        lastMsg = cmd + " inviato...";
+        updateText();
+        return;
+    }
+    llOwnerSay("ROCKK HUD: metti l'oggetto Ricevitore dentro il contenuto di questa HUD!");
 }
 
 string cleanValue(string s) {
     string out = "";
     string bad = "\"`' ";
     integer i;
-    integer n = llStringLength(s);
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < llStringLength(s); i++) {
         string c = llGetSubString(s, i, i);
         if (llSubStringIndex(bad, c) < 0) out += c;
     }
@@ -88,54 +121,80 @@ string cleanValue(string s) {
 }
 
 integer isValidUrl(string u) {
-    if (llGetSubString(u, 0, 7) == "https://") return 1;
-    if (llGetSubString(u, 0, 6) == "http://") return 1;
-    return 0;
+    if (llSubStringIndex(u, "127.0.0.1") >= 0 || llSubStringIndex(u, "localhost") >= 0) return 0;
+    return (llGetSubString(u, 0, 7) == "https://" || llGetSubString(u, 0, 6) == "http://");
+}
+
+startConfig() {
+    serverUrl = "";
+    webUrl = "";
+    ready = 0;
+    pollEnabled = 0;
+    httpErrCount = 0;
+    if (llGetInventoryType(CONFIG_NOTECARD) != INVENTORY_NOTECARD) return;
+    ncLine = 0;
+    ncQuery = llGetNotecardLine(CONFIG_NOTECARD, 0);
+}
+
+pollStatus() {
+    if (llGetInventoryNumber(INVENTORY_OBJECT) > 0) return;
+    if (!pollEnabled || ready == 0 || reqStatus != NULL_KEY || llGetTime() < nextPoll) return;
+    reqStatus = llHTTPRequest(serverUrl, [HTTP_METHOD, "GET", HTTP_BODY_MAXLENGTH, 512, HTTP_VERIFY_CERT, TRUE], "");
+}
+
+openWeb(string section) {
+    if (webUrl == "") { showMenu(); return; }
+    string url = webUrl;
+    if (section != "" && section != "home") url += "?sec=" + section;
+    llLoadURL(llGetOwner(), "ROCKK STYLE Web Creator - " + section, url);
 }
 
 default {
     state_entry() {
+        if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in basso in rockk_hud!");
         llSetTimerEvent(2.5);
-        ncLine = 0;
-        ncQuery = llGetNotecardLine(CONFIG_NOTECARD, 0);
+        startConfig();
         updateText();
     }
 
     on_rez(integer p) {
         llSetTimerEvent(2.5);
-        pollStatus();
+        updateText();
+    }
+
+    changed(integer change) {
+        if (change & CHANGED_INVENTORY) startConfig();
+    }
+
+    object_rez(key id) {
+        skyObj = id;
+        updateText();
     }
 
     dataserver(key q, string data) {
         if (q != ncQuery) return;
         if (data == EOF) {
+            ncQuery = NULL_KEY;
             while (llStringLength(serverUrl) > 8 && llGetSubString(serverUrl, -1, -1) == "/") {
                 serverUrl = llDeleteSubString(serverUrl, -1, -1);
             }
-            if (isValidUrl(serverUrl)) {
-                ready = 1;
-                lastMsg = "";
+            ready = isValidUrl(serverUrl);
+            if (ready && llGetInventoryNumber(INVENTORY_OBJECT) == 0) {
+                pollEnabled = 1;
                 pollStatus();
             } else {
-                ready = 0;
-                ncQuery = NULL_KEY;
-                lastMsg = "server non valido: " + serverUrl;
+                pollEnabled = 0;
             }
             updateText();
             return;
         }
         string line = llStringTrim(data, STRING_TRIM);
         if (llGetSubString(line, 0, 6) == "ROCKK1|") {
-            // Formato stringa unica copiata dal programma PC:
-            // ROCKK1|server|canale|chiave|web
             list parts = llParseString2List(line, ["|"], []);
             if (llGetListLength(parts) >= 4) {
                 serverUrl = llStringTrim(cleanValue(llList2String(parts, 1)), STRING_TRIM);
                 channel = llStringTrim(cleanValue(llList2String(parts, 2)), STRING_TRIM);
-                apiKey = llStringTrim(cleanValue(llList2String(parts, 3)), STRING_TRIM);
-                webUrl = "";
                 if (llGetListLength(parts) >= 5) webUrl = llStringTrim(cleanValue(llList2String(parts, 4)), STRING_TRIM);
-                if (webUrl == "" && serverUrl != "") webUrl = serverUrl + "/";
             }
         } else {
             list kv = llParseString2List(line, ["="], []);
@@ -144,64 +203,102 @@ default {
                 string v = llStringTrim(cleanValue(llList2String(kv, 1)), STRING_TRIM);
                 if (k == "server") serverUrl = v;
                 else if (k == "channel") channel = v;
-                else if (k == "key") apiKey = v;
                 else if (k == "web") webUrl = v;
             }
         }
         ncLine++;
         ncQuery = llGetNotecardLine(CONFIG_NOTECARD, ncLine);
-        updateText();
     }
 
     http_response(key id, integer status, list meta, string body) {
         if (id == reqStatus) {
             reqStatus = NULL_KEY;
             if (status == 200) {
-                // risposta del ricevitore: ROCKK|playing oppure ROCKK|idle
+                httpErrCount = 0;
                 online = 1;
                 playing = (llSubStringIndex(body, "playing") >= 0);
-                nextPoll = llGetTime() + 3.0;
+                nextPoll = llGetTime() + 4.0;
             } else {
+                httpErrCount++;
                 online = 0;
                 playing = 0;
-                // il ricevitore non risponde: rallenta per non inondare Second Life
-                nextPoll = llGetTime() + 8.0;
+                if (httpErrCount >= 2) {
+                    pollEnabled = 0;
+                    lastMsg = "HTTP offline (usa menu)";
+                } else {
+                    nextPoll = llGetTime() + 30.0;
+                }
             }
             updateText();
         } else if (id == reqCmd) {
             reqCmd = NULL_KEY;
-            if (status == 200) {
-                lastMsg = "";
-            } else {
-                lastMsg = "Ricevitore non risponde: controlla che sia acceso";
-            }
+            if (status == 200) lastMsg = "";
+            else lastMsg = "Ricevitore offline";
             updateText();
+        }
+    }
+
+    listen(integer ch, string name, key id, string msg) {
+        if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
+            if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
+                skyObj = id;
+                skyReady = 1;
+                rezTimeout = 0.0;
+                if (queuedCmd != "") {
+                    string c = queuedCmd;
+                    queuedCmd = "";
+                    llRegionSayTo(skyObj, skyChan, c);
+                }
+                updateText();
+            }
+            return;
+        }
+        if (ch == dlgChan && id == llGetOwner()) {
+            if (msg == "Esplosione") { launchOrSend("FX|BURST"); showMenu(); }
+            else if (msg == "Multicolore") { launchOrSend("FX|MULTICOLOR"); showMenu(); }
+            else if (msg == "Anello") { launchOrSend("FX|RING"); showMenu(); }
+            else if (msg == "Spirale") { launchOrSend("FX|SPIRAL"); showMenu(); }
+            else if (msg == "Fontana") { launchOrSend("FX|FOUNTAIN"); showMenu(); }
+            else if (msg == "Pioggia") { launchOrSend("FX|STARRAIN"); showMenu(); }
+            else if (msg == "Finale HUD") { launchOrSend("FINALE"); }
+            else if (msg == "PLAY PC") { launchOrSend("PLAY"); }
+            else if (msg == "STOP") { launchOrSend("STOP"); }
+            else if (msg == "+10m Alto") { launchOrSend("MOVE|10"); showMenu(); }
+            else if (msg == "Link PC") { launchOrSend("SAY"); }
+            else if (msg == "Togli Cielo") {
+                if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") llRegionSayTo(skyObj, skyChan, "DIE");
+                skyObj = NULL_KEY; skyReady = 0; queuedCmd = ""; rezTimeout = 0.0;
+                updateText();
+            }
         }
     }
 
     touch_start(integer n) {
         integer link = llDetectedLinkNumber(0);
         string nm = llGetLinkName(link);
-        if (nm == "BTN_PLAY") {
-            sendCommand("PLAY");
-        } else if (nm == "BTN_STOP") {
-            sendCommand("STOP");
-        } else {
+        if (nm == "BTN_PLAY") launchOrSend("PLAY");
+        else if (nm == "BTN_STOP") launchOrSend("STOP");
+        else if (nm == "BTN_EFFECTS") launchOrSend("FX|RING");
+        else if (nm == "BTN_COLORS") launchOrSend("FX|MULTICOLOR");
+        else if (nm == "BTN_FIREWORKS" || nm == "BTN_HOME" || link == 1) showMenu();
+        else {
             integer idx = llListFindList(SECTIONS, [nm]);
-            if (idx >= 0) {
-                openWeb(llList2String(SECTIONS, idx + 1));
-            } else if (link == 1) {
-                openWeb("home");
-            }
+            if (idx >= 0) openWeb(llList2String(SECTIONS, idx + 1));
+            else showMenu();
         }
     }
 
     timer() {
-        if (ready) pollStatus();
-        else if (ncQuery == NULL_KEY && llGetInventoryType(CONFIG_NOTECARD) == INVENTORY_NOTECARD) {
-            ncLine = 0;
-            ncQuery = llGetNotecardLine(CONFIG_NOTECARD, 0);
+        if (rezTimeout > 0.0 && llGetTime() > rezTimeout && !skyReady) {
+            rezTimeout = 0.0;
+            queuedCmd = "";
+            llOwnerSay("ROCKK HUD: il ricevitore non risponde. Controlla che su questa land sia consentito rezzare oggetti.");
         }
-        updateText();
+        if (skyObj != NULL_KEY && llKey2Name(skyObj) == "") {
+            skyObj = NULL_KEY;
+            skyReady = 0;
+            updateText();
+        }
+        if (ready && pollEnabled) pollStatus();
     }
 }

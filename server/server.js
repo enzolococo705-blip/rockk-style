@@ -31,23 +31,51 @@ const channels = new Map();
 // ---------- direct mode: il ricevitore in Second Life da un suo indirizzo (http-in) ----------
 const REMOTE_CHUNK = 1000; // caratteri per richiesta al ricevitore
 const REMOTE_GAP_MS = 1100; // pausa tra i blocchi (Second Life limita le richieste)
-let remote = { url: '', channel: '', key: '', link: '' };
+let remote = { url: '', channel: '', key: '', link: '', reachable: false, playing: false, lastCheck: 0 };
 let remotePush = Promise.resolve();
+let remoteCheckInFlight = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function remotePost(body) {
+async function remotePost(body, timeoutMs = 8000) {
   let r;
   try {
-    r = await fetch(remote.url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body });
+    r = await fetch(remote.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
   } catch {
-    throw Object.assign(new Error('Ricevitore non raggiungibile: controlla che il ricevitore in Second Life sia acceso.'), { status: 502 });
+    remote.reachable = false;
+    remote.playing = false;
+    throw Object.assign(new Error('Ricevitore non raggiungibile: controlla che il ricevitore in Second Life sia acceso e tocca l\'oggetto per la stringa aggiornata.'), { status: 502 });
   }
-  if (!r.ok) throw Object.assign(new Error('Il ricevitore in Second Life ha risposto con errore ' + r.status + '.'), { status: 502 });
+  if (!r.ok) {
+    remote.reachable = false;
+    remote.playing = false;
+    throw Object.assign(new Error('Il ricevitore in Second Life ha risposto con errore ' + r.status + '. Tocca il ricevitore per avere la stringa aggiornata.'), { status: 502 });
+  }
+  remote.reachable = true;
+  remote.lastCheck = Date.now();
   return r.text();
 }
 
+async function remoteCheck(url, timeoutMs = 4500) {
+  let r;
+  try {
+    r = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    throw Object.assign(new Error('Ricevitore in Second Life non raggiungibile: controlla che sia acceso e che la stringa non sia scaduta.'), { status: 502 });
+  }
+  const txt = (await r.text().catch(() => '')).trim();
+  if (!r.ok || !/^ROCKK\|/.test(txt)) {
+    throw Object.assign(new Error('Risposta non valida dal ricevitore in Second Life (' + r.status + '). Tocca il ricevitore per la stringa aggiornata.'), { status: 502 });
+  }
+  return { playing: txt.includes('playing') };
+}
+
 function parseRemoteLink(linkRaw) {
-  const link = String(linkRaw || '').trim();
+  let link = String(linkRaw || '').trim(); const rIdx = link.indexOf('ROCKK1|'); if (rIdx >= 0) link = link.slice(rIdx).replace(/["'\s]+$/g, ''); else if (/^https?:\/\//i.test(link)) link = 'ROCKK1|' + link.split(/\s+/)[0] + '|rockk-demo|rockk-demo-key';
   if (!link) return { ok: true, url: '', channel: '', key: '' };
   if (!/^ROCKK1\|/.test(link)) return { ok: false, error: 'Stringa non valida: deve iniziare con ROCKK1|' };
   const parts = link.split('|').map((s) => s.trim());
@@ -58,19 +86,44 @@ function parseRemoteLink(linkRaw) {
   return { ok: true, url, channel: cleanChannel(parts[2]) || 'rockk-demo', key: cleanKey(parts[3]) || 'rockk-demo-key' };
 }
 
+function splitChunks(text, maxLen) {
+  const chunks = [];
+  let cur = '';
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] + (i < lines.length - 1 ? '\n' : '');
+    if (!line) continue;
+    if (Buffer.byteLength(cur + line, 'utf8') <= maxLen) {
+      cur += line;
+    } else {
+      if (cur) { chunks.push(cur); cur = ''; }
+      if (Buffer.byteLength(line, 'utf8') <= maxLen) {
+        cur = line;
+      } else {
+        const buf = Buffer.from(line, 'utf8');
+        for (let off = 0; off < buf.length; off += maxLen) {
+          chunks.push(buf.subarray(off, off + maxLen).toString('utf8'));
+        }
+      }
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks.length ? chunks : [text];
+}
+
 // Invia lo spettacolo al ricevitore in blocchi, poi e pronto per PLAY.
 function queueShow(id, text) {
-  remotePush = remotePush.catch(() => {}).then(async () => {
-    const buf = Buffer.from(text, 'utf8');
-    const total = Math.max(1, Math.ceil(buf.length / REMOTE_CHUNK));
+  const run = remotePush.catch(() => {}).then(async () => {
+    const parts = splitChunks(text, REMOTE_CHUNK);
+    const total = parts.length;
     for (let i = 0; i < total; i++) {
-      const part = buf.subarray(i * REMOTE_CHUNK, (i + 1) * REMOTE_CHUNK).toString('utf8');
-      await remotePost('SHOW ' + id + ' ' + (i + 1) + ' ' + total + ' ' + part);
+      await remotePost('SHOW ' + id + ' ' + (i + 1) + ' ' + total + ' ' + parts[i]);
       if (i < total - 1) await sleep(REMOTE_GAP_MS);
     }
-    await sleep(300);
+    await sleep(250);
   });
-  return remotePush;
+  remotePush = run;
+  return run;
 }
 
 const MIME = {
@@ -136,7 +189,6 @@ function authChannel(channelRaw, keyRaw, create = false) {
     channels.set(channel, ch);
     return ch;
   }
-  // The first client sets the channel key; every later request must match it.
   if (ch.key !== key) return null;
   return ch;
 }
@@ -288,13 +340,16 @@ async function handleApi(req, res, url) {
       if (Number(body.scheduleAt) > Date.now() + 1000 || Number(body.repeat) > 0) {
         return json(res, 400, { error: 'Gli spettacoli programmati non sono disponibili con il collegamento diretto al ricevitore.' });
       }
-      queueShow(armed.showId, ch.show.text).catch(() => {});
+      await queueShow(armed.showId, ch.show.text);
+      if (!body.prepareOnly) {
+        await remotePost('PLAY');
+        remote.playing = true;
+      }
       return json(res, 200, { ...armed, prepared: !!body.prepareOnly, remote: true });
     }
     const scheduleAt = Number(body.scheduleAt) || 0;
     const repeat = Math.max(0, Math.min(100, Math.round(Number(body.repeat) || 0)));
     if (scheduleAt > Date.now() + 1000) {
-      // Automatic show: the receiver starts it from the poll loop at the given time.
       ch.pending = null;
       ch.schedule = { at: scheduleAt, repeat, gapMs: Math.max(2000, (armed.duration + 2) * 1000), showId: armed.showId };
     } else if (body.prepareOnly) {
@@ -312,7 +367,8 @@ async function handleApi(req, res, url) {
     const action = String(body.action || '').toUpperCase();
     if (remote.url) {
       if (action === 'STOP' || action === 'CLEAR') {
-        await remotePost('STOP');
+        await remotePost(action);
+        remote.playing = false;
         if (action === 'CLEAR') ch.show = null;
         return json(res, 200, { ok: true, action, remote: true });
       }
@@ -320,6 +376,7 @@ async function handleApi(req, res, url) {
         if (!ch.show) return json(res, 400, { error: 'Nessuno spettacolo pronto. Premi prima INVIA A SECOND LIFE.' });
         await remotePush.catch(() => {});
         await remotePost('PLAY');
+        remote.playing = true;
         return json(res, 200, { ok: true, action: 'PLAY', showId: ch.show.id, duration: ch.show.duration, remote: true });
       }
       if (action === 'FX') {
@@ -327,9 +384,9 @@ async function handleApi(req, res, url) {
         const line = compiler.fxLine(0.25, fx) + '\nEND\n';
         const show = { id: newId('fx_'), text: line, bytes: Buffer.byteLength(line), duration: Number(fx.duration) || 1.2, cues: 1, createdAt: Date.now() };
         ch.show = show;
-        queueShow(show.id, show.text).catch(() => {});
-        await remotePush.catch(() => {});
+        await queueShow(show.id, show.text);
         await remotePost('PLAY');
+        remote.playing = true;
         return json(res, 200, { ok: true, action: 'FX', line: line.trim(), showId: show.id, remote: true });
       }
       return json(res, 400, { error: 'Azione non supportata: ' + action });
@@ -362,21 +419,33 @@ async function handleApi(req, res, url) {
     return json(res, 400, { error: 'Azione non supportata: ' + action });
   }
   if (p === '/api/remote' && method === 'GET') {
-    return json(res, 200, { linked: !!remote.url, link: remote.link });
+    return json(res, 200, { linked: !!remote.url, link: remote.link, channel: remote.channel, key: remote.key });
   }
   if (p === '/api/remote' && method === 'POST') {
     const body = await readBody(req);
     const parsed = parseRemoteLink(body.link);
     if (!parsed.ok) return json(res, 400, { error: parsed.error });
-    remote = { url: parsed.url, channel: parsed.channel, key: parsed.key, link: parsed.url ? 'ROCKK1|' + parsed.url + '|' + parsed.channel + '|' + parsed.key : '' };
+    if (!parsed.url) {
+      remote = { url: '', channel: '', key: '', link: '', reachable: false, playing: false, lastCheck: 0 };
+      return json(res, 200, { ok: true, linked: false, link: '', channel: '', key: '' });
+    }
+    const status = await remoteCheck(parsed.url);
+    remote = {
+      url: parsed.url,
+      channel: parsed.channel,
+      key: parsed.key,
+      link: 'ROCKK1|' + parsed.url + '|' + parsed.channel + '|' + parsed.key,
+      reachable: true,
+      playing: status.playing,
+      lastCheck: Date.now(),
+    };
     if (remote.channel) {
       const ch = authChannel(remote.channel, remote.key, true);
       if (ch) ch.lastSeen = Date.now();
     }
-    return json(res, 200, { ok: true, linked: !!remote.url, link: remote.link });
+    return json(res, 200, { ok: true, linked: true, link: remote.link, channel: remote.channel, key: remote.key });
   }
   if (p === '/api/link' && method === 'GET') {
-    // Stringa da copiare nella notecard rockk_config (HUD e ricevitore).
     const channel = cleanChannel(url.searchParams.get('channel')) || 'rockk-demo';
     const key = cleanKey(url.searchParams.get('key')) || 'rockk-demo-key';
     let base = String(process.env.ROCKK_PUBLIC_URL || '').trim().replace(/\/+$/, '');
@@ -389,7 +458,20 @@ async function handleApi(req, res, url) {
   if (p === '/api/status' && method === 'GET') {
     const channel = cleanChannel(url.searchParams.get('channel'));
     const st = channelStatus(channel);
-    if (remote.url) { st.online = true; if (st.receiverState === 'offline') st.receiverState = 'idle'; }
+    if (remote.url) {
+      if (Date.now() - remote.lastCheck > 4000) {
+        if (!remoteCheckInFlight) {
+          remoteCheckInFlight = remoteCheck(remote.url, 3500)
+            .then((s) => { remote.reachable = true; remote.playing = s.playing; remote.lastCheck = Date.now(); })
+            .catch(() => { remote.reachable = false; remote.playing = false; remote.lastCheck = Date.now(); })
+            .finally(() => { remoteCheckInFlight = null; });
+        }
+        await remoteCheckInFlight;
+      }
+      st.online = remote.reachable;
+      st.playing = remote.reachable && remote.playing;
+      st.receiverState = remote.reachable ? (remote.playing ? 'playing' : 'idle') : 'offline';
+    }
     return json(res, 200, { channel, remote: !!remote.url, ...st });
   }
 
@@ -400,7 +482,6 @@ async function handleApi(req, res, url) {
     ch.lastSeen = Date.now();
     const st = String(url.searchParams.get('st') || '');
     if (st === '1' || st === '0') ch.receiverState = st === '1' ? 'playing' : 'idle';
-    // Automatic show: arm the play when the scheduled time is reached.
     if (!ch.pending && ch.schedule && Date.now() >= ch.schedule.at) {
       if (ch.show && ch.show.id === ch.schedule.showId) {
         ch.pending = { type: 'play', showId: ch.schedule.showId };
