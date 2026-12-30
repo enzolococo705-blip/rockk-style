@@ -18,7 +18,7 @@
 const MAX_SHOW_BYTES = 16000; // keep below the LSL script memory limit
 const TIME_STEP = 0.25; // receiver tick
 const DEFAULT_MAX_POINTS = 32;
-const MAX_POINTS_LIMIT = 64;
+const MAX_POINTS_LIMIT = 244;
 
 const HUES = [
   [255, 214, 92], [255, 120, 60], [255, 70, 120], [190, 110, 255],

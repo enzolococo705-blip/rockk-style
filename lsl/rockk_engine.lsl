@@ -8,7 +8,7 @@ float sndVolume = 1.0;
 key ncQuery = NULL_KEY;
 integer ncLine = 0;
 
-integer MAX_CONSTELLATION = 64;
+integer MAX_CONSTELLATION = 244;
 list primLinks = [];
 list fxLinks = [];
 list fxBusyUntil = [];
@@ -19,6 +19,7 @@ integer shapeCount = 0;
 float shapeEnd = 0;
 float shapeFade = 0.5;
 list shapeCols = [];
+string shapeBuf = "";
 
 integer morphActive = 0;
 float morphStart = 0;
@@ -71,19 +72,11 @@ setupLinks() {
     integer i;
     for (i = 1; i <= total; i++) {
         string nm = llGetLinkName(i);
-        if (llGetSubString(nm, 0, 0) == "P" && (integer)llGetSubString(nm, 1, -1) > 0) raw += i;
+        if (llGetSubString(nm, 0, 0) == "P") { integer pn = (integer)llGetSubString(nm, 1, -1); if (pn > 0 && pn <= MAX_CONSTELLATION) raw += [pn, i]; }
         else if (llGetSubString(nm, 0, 1) == "FX" && (integer)llGetSubString(nm, 2, -1) > 0) { fxLinks += i; fxBusyUntil += 0.0; }
         else if (nm == "SCREEN") screenLink = i;
     }
-    integer n;
-    for (n = 1; n <= MAX_CONSTELLATION; n++) {
-        integer k;
-        for (k = 0; k < llGetListLength(raw); k++) {
-            integer ln = llList2Integer(raw, k);
-            if (llGetLinkName(ln) == "P" + (string)n) primLinks += ln;
-        }
-    }
-    if (llGetListLength(primLinks) > MAX_CONSTELLATION) primLinks = llDeleteSubList(primLinks, MAX_CONSTELLATION, -1);
+    if (llGetListLength(raw) > 0) { raw = llListSort(raw, 2, TRUE); primLinks = llList2ListStrided(llDeleteSubList(raw, 0, 0), 0, -1, 2); }
 }
 
 list particleParams(string kind, vector rgb, integer count, float size, float speed, float life, float spread, float grav, float dur) {
@@ -156,7 +149,7 @@ hideShape() {
         llLinkParticleSystem(link, []);
         llSetLinkPrimitiveParamsFast(link, [PRIM_GLOW, 0, 0.0, PRIM_COLOR, 0, <1, 1, 1>, 0.0, PRIM_FULLBRIGHT, 0, FALSE]);
     }
-    shapeActive = 0; shapeCount = 0; morphActive = 0;
+    shapeActive = 0; shapeCount = 0; morphActive = 0; shapeBuf = "";
 }
 
 list sparkleFor(vector col, float dur) {
@@ -216,7 +209,7 @@ startMorph(vector pos, float width, vector colA, vector colB, integer origA, int
     if (np == 0) return;
     integer na = llStringLength(bytesA) / 10; integer nb = llStringLength(bytesB) / 10;
     if (na <= 0 || nb <= 0) return;
-    integer n = np; if (na < n) n = na;
+    integer n = np; if (na < n) n = na; if (n > 128) n = 128;
     morphA = []; morphB = []; morphColA = []; morphColB = [];
     integer i; float half = width * 0.5;
     for (i = 0; i < n; i++) {
@@ -279,8 +272,8 @@ executeLine(string line) {
     string op = llList2String(w, 0);
     if (op == "F" && nw >= 16) {
         fireFx(llList2String(w, 2), toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), <(float)llList2String(w, 6) / 255.0, (float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0>, (integer)llList2String(w, 9), (float)llList2String(w, 10), (float)llList2String(w, 11), (float)llList2String(w, 12), (float)llList2String(w, 13), (float)llList2String(w, 14), (float)llList2String(w, 15));
-    } else if (op == "S" && nw >= 13) {
-        showShape(toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), (float)llList2String(w, 6), (float)llList2String(w, 7), <(float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0, (float)llList2String(w, 10) / 255.0>, (integer)llList2String(w, 11), llList2String(w, 12), (float)llList2String(w, 2));
+    } else if (op == "S+") { shapeBuf += llDeleteSubString(line, 0, 2); } else if (op == "S" && nw >= 13) {
+        showShape(toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), (float)llList2String(w, 6), (float)llList2String(w, 7), <(float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0, (float)llList2String(w, 10) / 255.0>, (integer)llList2String(w, 11), shapeBuf + llList2String(w, 12), (float)llList2String(w, 2)); shapeBuf = "";
     } else if (op == "M" && nw >= 17) {
         startMorph(toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), (float)llList2String(w, 6), <(float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0>, <(float)llList2String(w, 10) / 255.0, (float)llList2String(w, 11) / 255.0, (float)llList2String(w, 12) / 255.0>, (integer)llList2String(w, 13), (integer)llList2String(w, 14), llList2String(w, 15), llList2String(w, 16), (float)llList2String(w, 2));
     } else if (op == "I" && nw >= 14) {

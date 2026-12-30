@@ -78,7 +78,7 @@ const state = {
 };
 
 // Licence limits. The backend enforces them too; here they drive the UI.
-const maxPtsCap = () => (state.limits ? state.limits.maxMaxPoints : 64);
+const maxPtsCap = () => (state.limits ? state.limits.maxMaxPoints : 244);
 function pushCue(cue) {
   if (state.limits && state.project.timeline.length >= state.limits.maxCues) {
     toast(`Versione DEMO: massimo ${state.limits.maxCues} elementi nella timeline. Passa alla versione completa per togliere il limite.`, 'err', 5000);
@@ -167,7 +167,7 @@ function makeTextLayer(opts, name = null) {
 
 function makeShapeLayer(kind, name) {
   const layer = baseLayer('shape', name || kind);
-  layer.points = shapePoints(kind, 64);
+  layer.points = shapePoints(kind, maxPtsCap());
   layer.useOriginalColors = true; layer.color = kind === 'heart' ? '#ff4d7d' : kind === 'star' ? '#ffd65c' : '#59d8ff';
   layer.colorRgb = hexToRgb(layer.color);
   layer.width = 9; layer.position = { x: 0, y: 5, z: 0 }; layer.pointSize = 0.2;

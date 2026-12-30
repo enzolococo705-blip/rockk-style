@@ -9,7 +9,7 @@ const PROFILES = {
     maxProjects: 200,
     maxLayers: 200,
     maxCues: 5000,
-    maxMaxPoints: 64,
+    maxMaxPoints: 244,
     schedule: true,
     textureWatermark: false,
   },
