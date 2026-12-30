@@ -12,11 +12,7 @@
   <header class="topbar">
     <div class="brand"><b>ROCKK</b> STYLE<span>FIREWORKS ART CREATOR</span></div>
     <div class="grow"><input id="projectName" type="text" placeholder="Nome progetto" aria-label="Nome progetto"></div>
-    <div class="conn">
-      <label>Canale <input id="channel" type="text" placeholder="rockk-demo" aria-label="Canale"></label>
-      <label>Chiave <input id="key" type="password" placeholder="chiave" aria-label="Chiave"></label>
-      <span id="statusPill" class="pill off"><i></i><span id="statusText">ricevitore offline</span></span>
-    </div>
+    <div class="conn"><div class="conn-adv"><label>Canale <input id="channel" type="text" placeholder="rockk-demo" aria-label="Canale"></label><label>Chiave <input id="key" type="password" placeholder="chiave" aria-label="Chiave"></label></div><span id="statusPill" class="pill off"><i></i><span id="statusText">ricevitore offline</span></span><button type="button" class="btn sm" id="btnModeToggle">&#x2699; Avanzate</button></div>
   </header>
   <div id="demoBanner" class="demo-banner" hidden></div>
   <div class="layout">
@@ -36,7 +32,7 @@
         <span class="time" id="previewClock">0.00 / 0.00</span>
       </div>
       <div>
-        <h3 style="margin-top:4px">Livelli</h3>
+        <h3 style="margin-top:4px">Elementi dello spettacolo</h3>
         <div class="layer-list" id="layerList"></div>
         <div class="btns" style="margin-top:8px">
           <button class="btn sm" id="btnNewLayer">+ Nuovo livello</button>

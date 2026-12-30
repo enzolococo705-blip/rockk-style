@@ -373,34 +373,7 @@ function layerHeader(layer) {
 }
 
 // ---------------------------------------------------------------- panels
-const NAV = [
-  { id: 'home', ico: '⌂', label: 'HOME' },
-  { id: 'fireworks', ico: '✦', label: 'FIREWORKS' },
-  { id: 'text', ico: 'T', label: 'TEXT CREATOR' },
-  { id: 'image', ico: '▣', label: 'IMAGE CREATOR' },
-  { id: 'draw', ico: '✎', label: 'FREE DRAWING' },
-  { id: 'animate', ico: '↻', label: 'ANIMATION STUDIO' },
-  { id: 'colors', ico: '◉', label: 'COLORS' },
-  { id: 'effects', ico: '✧', label: 'EFFECTS' },
-  { id: 'timeline', ico: '▤', label: 'TIMELINE' },
-  { id: 'preview', ico: '▷', label: 'PREVIEW' },
-  { id: 'projects', ico: '▦', label: 'MY PROJECTS' },
-  { action: 'play', ico: '▶', label: 'PLAY', cls: 'action-play' },
-  { action: 'stop', ico: '■', label: 'STOP', cls: 'action-stop' },
-];
-
-function renderNav() {
-  const nav = $('#nav');
-  nav.innerHTML = '<div class="nav-title">CREA</div>' + NAV.slice(0, 11).map((n) =>
-    `<button data-sec="${n.id}" title="${n.label}"><span class="ico">${n.ico}</span><span class="lbl">${n.label}</span></button>`).join('') +
-    '<div class="nav-title">SPETTACOLO</div>' + NAV.slice(11).map((n) =>
-    `<button data-act="${n.action}" class="${n.cls}" title="${n.label}"><span class="ico">${n.ico}</span><span class="lbl">${n.label}</span></button>`).join('');
-  $$('button[data-sec]', nav).forEach((b) => b.addEventListener('click', () => go(b.dataset.sec)));
-  $('[data-act="play"]', nav).addEventListener('click', () => playShow());
-  $('[data-act="stop"]', nav).addEventListener('click', () => stopShow());
-}
-
-function go(section) {
+const NAV = [{ id:"home", ico:"\u2302", label:"HOME", simpleLabel:"INIZIA", simple:true },{ id:"fireworks", ico:"\u2726", label:"FIREWORKS", simpleLabel:"FUOCHI", simple:true },{ id:"text", ico:"T", label:"TEXT CREATOR", simpleLabel:"SCRITTA", simple:true },{ id:"image", ico:"\u25A3", label:"IMAGE CREATOR", simpleLabel:"IMMAGINE", simple:true },{ id:"draw", ico:"\u270E", label:"FREE DRAWING", simpleLabel:"DISEGNA", simple:true },{ id:"animate", ico:"\u21BB", label:"ANIMATION STUDIO" },{ id:"colors", ico:"\u25C9", label:"COLORS" },{ id:"effects", ico:"\u2727", label:"EFFECTS" },{ id:"timeline", ico:"\u25A4", label:"TIMELINE" },{ id:"preview", ico:"\u25B7", label:"PREVIEW", simpleLabel:"ANTEPRIMA", simple:true },{ id:"projects", ico:"\u25A6", label:"MY PROJECTS", simpleLabel:"PROGETTI", simple:true },{ action:"play", ico:"\u25B6", label:"PLAY", simpleLabel:"INVIA E AVVIA", cls:"action-play" },{ action:"stop", ico:"\u25A0", label:"STOP", simpleLabel:"STOP", cls:"action-stop" }]; function isSimpleMode(){ return localStorage.getItem("rockk_ui_mode") !== "advanced"; } function applyUiMode(){ const sim=isSimpleMode(); document.body.classList.toggle("simple", sim); const btn=$("#btnModeToggle"); if(btn) btn.textContent = sim ? "\u2699 Avanzate" : "\u2728 Vista Semplice"; } function renderNav(){ const nav=$("#nav"), sim=isSimpleMode(), secs=NAV.slice(0,11).filter((n)=>!sim||n.simple), acts=NAV.slice(11); nav.innerHTML = `<div class="nav-title">${sim?"PASSAGGI":"CREA"}</div>` + secs.map((n)=>`<button data-sec="${n.id}" title="${sim?n.simpleLabel:n.label}"><span class="ico">${n.ico}</span><span class="lbl">${sim?n.simpleLabel:n.label}</span></button>`).join("") + `<div class="nav-title">SPETTACOLO</div>` + acts.map((n)=>`<button data-act="${n.action}" class="${n.cls}" title="${sim?n.simpleLabel:n.label}"><span class="ico">${n.ico}</span><span class="lbl">${sim?n.simpleLabel:n.label}</span></button>`).join(""); $$("button[data-sec]",nav).forEach((b)=>b.addEventListener("click",()=>go(b.dataset.sec))); nav.querySelector("[data-act=play]").addEventListener("click",()=>playShow()); nav.querySelector("[data-act=stop]").addEventListener("click",()=>stopShow()); } function go(section) {
   state.section = section;
   state.playing = false;
   if (section === 'preview' || section === 'timeline') state.stageMode = 'story';
@@ -424,58 +397,7 @@ function renderPanel() {
 // ---- HOME
 const PANELS = {};
 
-PANELS.home = {
-  html() {
-    const st = state.status;
-    return `
-    <div class="hero">
-      <img class="logo" src="assets/logo.svg" alt="ROCKK STYLE">
-      <div class="title">
-        <div class="tag">YOUR IMAGINATION. YOUR FIREWORKS. YOUR SKY.</div>
-        <h1><b>ROCKK STYLE</b><br>FIREWORKS ART CREATOR</h1>
-        <p class="lead">Trasforma testi, immagini e disegni in spettacoli luminosi nel cielo di Second Life.
-        Progetta tutto dal browser, vedi l'anteprima e invia lo spettacolo al tuo ricevitore in-world.</p>
-        <div class="btns">
-          <button class="btn primary" id="homeDemo">★ Carica spettacolo demo</button>
-          <button class="btn cyan" data-go="text">TEXT CREATOR</button>
-          <button class="btn violet" data-go="image">IMAGE CREATOR</button>
-          <button class="btn pink" data-go="draw">FREE DRAWING</button>
-          <button class="btn" data-go="preview">PREVIEW</button>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <h2>Come funziona <span class="badge">prototipo funzionante</span></h2>
-      <div class="steps">
-        <div class="step"><h4>Crea</h4><p>Scrivi un testo, carica una foto (JPG, PNG, WEBP) o disegna a mano libera. Il sistema converte tutto in una mappa di punti luminosi.</p></div>
-        <div class="step"><h4>Componi</h4><p>Metti livelli, effetti pirotecnici, animazioni e trasformazioni sulla timeline. Regola posizione, dimensione, colori e tempi.</p></div>
-        <div class="step"><h4>Anteprima</h4><p>Guarda lo spettacolo nel riquadro a destra o nella sezione PREVIEW, con riproduzione e cursore del tempo.</p></div>
-        <div class="step"><h4>Invia</h4><p>Premi PLAY: il backend compila lo spettacolo e il ricevitore LSL in Second Life lo esegue su particelle, prim luminosi e texture.</p></div>
-      </div>
-    </div>
-    <div class="grid-2">
-      <div class="card tight">
-        <h3>Stato collegamento</h3>
-        <p class="small" style="margin:0 0 8px">Canale <b class="mono">${esc(state.channel)}</b> · Ricevitore: <b>${st.online ? (st.playing ? 'IN RIPRODUZIONE' : 'online') : 'offline'}</b>
-        ${st.online ? '' : '<br><span class="muted">Avvia il ricevitore in Second Life con lo stesso canale e la stessa chiave.</span>'}</p>
-        <div class="btns"><button class="btn sm" data-go="projects">Impostazioni progetto</button><button class="btn sm" data-go="preview">Apri PREVIEW</button></div>
-      </div>
-      <div class="card tight">
-        <h3>Progetto corrente</h3>
-        <p class="small" style="margin:0 0 8px"><b>${esc(state.project.name)}</b> · ${state.project.layers.length} livelli · ${state.project.timeline.length} cue · durata ${projectDuration(state.project)} s · limite ricevitore ${state.project.receiver.maxPoints} punti</p>
-        <div class="btns"><button class="btn sm" data-go="projects">MY PROJECTS</button><button class="btn sm" id="homeNew">Nuovo progetto</button></div>
-      </div>
-    </div>
-    <div class="note">HUD Second Life: gli script sono in <span class="mono">lsl/rockk_hud.lsl</span> e <span class="mono">lsl/rockk_receiver.lsl</span>. Le istruzioni complete sono in <span class="mono">README.md</span> e <span class="mono">docs/ARCHITECTURE.md</span>.</div>`;
-  },
-  bind(root) {
-    $$('[data-go]', root).forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
-    $('#homeDemo', root).addEventListener('click', () => loadDemoShow());
-    $('#homeNew', root).addEventListener('click', () => newBlankProject());
-  },
-};
-
-// ---- FIREWORKS
+PANELS.home = { html(){ const st=state.status, linked=!!state.remoteLink, dur=projectDuration(state.project); return `<h1><b>ROCKK STYLE</b> <span class="badge gold">guidato</span></h1><p class="lead">Segui i 3 passaggi qui sotto per creare e lanciare il tuo spettacolo in Second Life.</p><div class="card step-card"><h2>1. Collega Second Life <span class="badge ${st.online?"ok":""}">${st.online?"online":(linked?"collegato":"da collegare")}</span></h2><div class="row"><div class="field" style="flex:2 1 300px"><span>Incolla la stringa <b>ROCKK1|...</b> letta in chat toccando il ricevitore in SL</span><input type="text" id="homeLink" value="${esc(state.remoteLink||"")}" placeholder="ROCKK1|https://...|canale|chiave"></div><div class="btns fix"><button class="btn primary" id="homeConnect">Collega</button></div></div><div class="note small ${linked?"ok":""}" id="homeLinkNote">${linkNote()}</div></div><div class="card step-card"><h2>2. Scegli cosa mettere nel cielo</h2><div class="quick-grid"><button class="quick-btn" data-go="fireworks"><b>\u2726 Fuochi d&apos;artificio</b><span>Esplosioni, anelli, fontane, scie</span></button><button class="quick-btn" data-go="text"><b>T Scritta nel cielo</b><span>Testi luminosi colorati</span></button><button class="quick-btn" data-go="image"><b>\u25A3 Immagine o Logo</b><span>Carica foto o grafica PNG/JPG</span></button><button class="quick-btn" data-go="draw"><b>\u270E Disegna o Forme</b><span>Cuore, stella o disegno libero</span></button></div><div class="btns"><button class="btn primary" id="homeDemo">\u2605 Carica Spettacolo Demo</button><button class="btn" id="homeNew">+ Nuovo progetto vuoto</button></div></div><div class="card step-card"><h2>3. Anteprima e Lancia in Second Life</h2><p class="small muted" style="margin:0 0 10px">Progetto: <b>${esc(state.project.name)}</b> \u00B7 ${state.project.layers.length} elementi \u00B7 durata ${dur} s</p><div class="btns"><button class="btn primary" id="homePlay">\u25B6 INVIA E AVVIA IN SECOND LIFE</button><button class="btn" data-go="preview">\u25B7 Apri Anteprima</button><button class="btn pink" id="homeStop">\u25A0 STOP</button></div></div>`; }, bind(root){ $$("[data-go]",root).forEach((b)=>b.addEventListener("click",()=>go(b.dataset.go))); $("#homeDemo",root).addEventListener("click",()=>loadDemoShow()); $("#homeNew",root).addEventListener("click",()=>newBlankProject()); $("#homePlay",root).addEventListener("click",()=>playShow()); $("#homeStop",root).addEventListener("click",()=>stopShow()); const hl=$("#homeLink",root), hn=$("#homeLinkNote",root), hc=$("#homeConnect",root); if(hc&&hl) hc.addEventListener("click",()=>connectRemoteInput(hl,hn)); if(hl) hl.addEventListener("keydown",(e)=>{ if(e.key==="Enter") connectRemoteInput(hl,hn); }); } }; // ---- FIREWORKS
 function fxCard(e) {
   return `<div class="effect-card ${state.fxSelected === e.id ? 'sel' : ''}" data-fx="${e.id}">
     <b>${esc(e.label)}</b><span class="badge">${esc(e.sl)}</span>
@@ -1380,52 +1302,7 @@ PANELS.timeline = {
 };
 
 // ---- PREVIEW
-PANELS.preview = {
-  html() {
-    const st = state.status;
-    const ls = state.lastSend;
-    const total = projectDuration(state.project);
-    return `
-    <h1>PREVIEW <span class="badge gold">anteprima e invio</span></h1>
-    <p class="lead">Guarda lo spettacolo nel riquadro grande a destra, poi invialo a Second Life. Il backend compila la timeline
-    in comandi compatti e il ricevitore LSL li esegue con particelle, prim luminosi e texture.</p>
-    <div class="card">
-      <div class="btns">
-        <button class="btn primary" id="pvPlay">▶ ${state.playing ? 'Pausa' : 'Riproduci'} anteprima</button>
-        <button class="btn" id="pvRestart">↺ Da capo</button>
-        <label class="row fix small muted" style="gap:6px"><input type="checkbox" id="pvLoop" ${state.loop ? 'checked' : ''}> Ripeti in loop</label>
-        <label class="row fix small muted" style="gap:6px"><input type="checkbox" id="pvTrail" checked> Mostra scia</label>
-      </div>
-      <p class="small muted" style="margin:8px 0 0">Durata ${total} s · ${state.project.timeline.length} elementi · ${state.project.layers.length} livelli. Usa il cursore del tempo sotto l'anteprima per scorrere lo spettacolo.</p>
-    </div>
-    <div class="card">
-      <h3>Invia a Second Life</h3>
-      <div class="btns" style="margin-bottom:8px">
-        <button class="btn primary" id="pvSend">✦ INVIA E AVVIA (PLAY)</button>
-        <button class="btn pink" id="pvStop">■ STOP</button>
-        <button class="btn sm" id="pvOnly">Solo prepara (senza avviare)</button>
-      </div>
-      <div class="note ${st.online ? 'ok' : 'warn'}">Ricevitore: <b>${st.online ? (st.playing ? 'IN RIPRODUZIONE' : 'online') : 'offline'}</b> · canale <span class="mono">${esc(state.channel)}</span>. ${st.online ? '' : 'Avvia Second Life con il ricevitore rockk_receiver.lsl e la stessa chiave.'}</div>
-      ${ls ? (ls.ok ? `
-      <div class="note ok">Ultimo invio: <b>${ls.cues} comandi</b>, <b>${ls.bytes} byte</b>, durata <b>${ls.duration} s</b>${ls.showId ? ' · id <span class="mono">' + esc(ls.showId) + '</span>' : ''}.</div>
-      ${(ls.warnings || []).length ? `<div class="note warn">${ls.warnings.map((w) => esc(w)).join('<br>')}</div>` : ''}
-      ${ls.preview && ls.preview.length ? `<pre class="code">${esc(ls.preview.join('\n'))}</pre>` : ''}`
-        : `<div class="note err">Invio non riuscito: ${esc(ls.error || 'errore')}</div>`) : '<div class="note small">Nessun invio ancora. Premi INVIA E AVVIA.</div>'}
-    </div>
-    <div class="note small">Come viene reso in Second Life: <b>punti luminosi</b> → prim della costellazione (P1…Pn) con particelle scintillanti, fino a ${state.project.receiver.maxPoints} punti per figura;
-    <b>immagini</b> → texture luminosa su prim SCREEN (1024 px, qualsiasi dettaglio); <b>effetti</b> → particelle LSL; <b>morph</b> → i prim si spostano dalla figura A alla B; <b>tempi</b> → arrotondati a 0,25 s.</div>`;
-  },
-  bind(root) {
-    $('#pvPlay', root).addEventListener('click', () => { state.stageMode = 'story'; state.playing = !state.playing; renderPanel(); });
-    $('#pvRestart', root).addEventListener('click', () => { state.stageMode = 'story'; state.previewTime = 0; state.playing = true; renderPanel(); });
-    $('#pvLoop', root).addEventListener('change', (e) => { state.loop = e.target.checked; });
-    $('#pvSend', root).addEventListener('click', () => sendCurrentShow({ play: true }));
-    $('#pvOnly', root).addEventListener('click', () => sendCurrentShow({ play: false }));
-    $('#pvStop', root).addEventListener('click', () => stopShow());
-  },
-};
-
-// ---- MY PROJECTS
+PANELS.preview = { html(){ const st=state.status, ls=state.lastSend, total=projectDuration(state.project); return `<h1>ANTEPRIMA E INVIO <span class="badge gold">pronto per Second Life</span></h1><div class="card step-card"><h3>Invia a Second Life</h3><div class="btns" style="margin-bottom:8px"><button class="btn primary" id="pvSend">\u2726 INVIA E AVVIA (PLAY)</button><button class="btn pink" id="pvStop">\u25A0 STOP</button><button class="btn sm" id="pvOnly">Solo prepara</button></div><div class="note ${st.online?"ok":"warn"}">Ricevitore: <b>${st.online?(st.playing?"IN RIPRODUZIONE":"online"):"offline"}</b>. ${st.online?"":"Controlla il collegamento nella scheda INIZIA."}</div>` + (ls ? (ls.ok ? `<div class="note ok">Inviato: <b>${ls.cues} comandi</b>, durata <b>${ls.duration} s</b>.</div>` + ((ls.warnings||[]).length ? `<div class="note warn">${ls.warnings.map((w)=>esc(w)).join("<br>")}</div>` : "") + (ls.preview&&ls.preview.length ? `<details class="tech-box" style="margin-top:8px"><summary>Dettagli tecnici comandi</summary><pre class="code">${esc(ls.preview.join("\n"))}</pre></details>` : "") : `<div class="note err">Invio non riuscito: ${esc(ls.error||"errore")}</div>`) : "") + `</div><div class="card"><h3>Anteprima sul PC (${total} s)</h3><div class="btns"><button class="btn primary" id="pvPlay">\u25B6 ${state.playing?"Pausa":"Riproduci"}</button><button class="btn" id="pvRestart">\u21BA Da capo</button><label class="row fix small muted" style="gap:6px"><input type="checkbox" id="pvLoop" ${state.loop?"checked":""}> Ripeti in loop</label><label class="row fix small muted" style="gap:6px"><input type="checkbox" id="pvTrail" checked> Mostra scia</label></div></div>`; }, bind(root){ $("#pvPlay",root).addEventListener("click",()=>{ state.stageMode="story"; state.playing=!state.playing; renderPanel(); }); $("#pvRestart",root).addEventListener("click",()=>{ state.stageMode="story"; state.previewTime=0; state.playing=true; renderPanel(); }); $("#pvLoop",root).addEventListener("change",(e)=>{ state.loop=e.target.checked; }); $("#pvSend",root).addEventListener("click",()=>sendCurrentShow({ play:true })); $("#pvOnly",root).addEventListener("click",()=>sendCurrentShow({ play:false })); $("#pvStop",root).addEventListener("click",()=>stopShow()); } }; // ---- MY PROJECTS
 PANELS.projects = {
   html() {
     const p = state.project;
@@ -1669,25 +1546,7 @@ async function pollStatus() {
   await refreshLink();
 }
 
-async function refreshLink() {
-  try {
-    const r = await fetch('/api/remote');
-    if (r.ok) {
-      const j = await r.json();
-      const next = j.linked ? (j.link || '') : '';
-      if (j.linked && j.channel) { state.channel = j.channel; localStorage.setItem('rockk_channel', state.channel); }
-      if (j.linked && j.key) { state.key = j.key; localStorage.setItem('rockk_key', state.key); }
-      if (next !== state.remoteLink) {
-        state.remoteLink = next;
-        const lk = $('#prLink'), ln = $('#prLinkNote');
-        if (lk && document.activeElement !== lk) lk.value = next;
-        if (ln) ln.innerHTML = linkNote();
-      }
-    }
-  } catch {}
-}
-
-function updateStatusPill() {
+async function connectRemoteInput(inp,noteEl){ if(!inp) return; const link=inp.value.trim(); const r=await api("/api/remote",{link}); if(r.ok){ state.remoteLink=r.link||""; if(r.channel){ state.channel=r.channel; localStorage.setItem("rockk_channel",state.channel); } if(r.key){ state.key=r.key; localStorage.setItem("rockk_key",state.key); } inp.value=state.remoteLink; toast(r.linked?"Ricevitore in Second Life collegato!":"Collegamento rimosso.","ok",4000); if(noteEl) noteEl.innerHTML=linkNote(); syncTopbar(); pollStatus(); } else toast(r.error||"Stringa non valida.","err",6000); } async function refreshLink(){ try{ const r=await fetch("/api/remote"); if(r.ok){ const j=await r.json(); const next=j.linked?(j.link||""):""; if(j.linked&&j.channel){ state.channel=j.channel; localStorage.setItem("rockk_channel",state.channel); } if(j.linked&&j.key){ state.key=j.key; localStorage.setItem("rockk_key",state.key); } if(next!==state.remoteLink){ state.remoteLink=next; const lk=$("#prLink"),ln=$("#prLinkNote"),hl=$("#homeLink"),hn=$("#homeLinkNote"); if(lk&&document.activeElement!==lk) lk.value=next; if(ln) ln.innerHTML=linkNote(); if(hl&&document.activeElement!==hl) hl.value=next; if(hn) hn.innerHTML=linkNote(); } } }catch{} } function updateStatusPill() {
   const pill = $('#statusPill'), txt = $('#statusText');
   if (!pill) return;
   const s = state.status;
@@ -1704,17 +1563,7 @@ function linkNote() {
   }
   return 'Ricevitore collegato. Ora premi <b>INVIA A SECOND LIFE</b>: lo spettacolo parte subito. La stringa contiene indirizzo, canale e chiave: non darla ad altri.';
 }
-function syncTopbar() {
-  const pn = $('#projectName'), ch = $('#channel'), ky = $('#key');
-  if (pn) pn.value = state.project.name;
-  if (ch) ch.value = state.channel;
-  if (ky) ky.value = state.key;
-  const lk = $('#prLink'), ln = $('#prLinkNote');
-  if (lk && document.activeElement !== lk) lk.value = state.remoteLink || '';
-  if (ln) ln.innerHTML = linkNote();
-}
-
-// ---------------------------------------------------------------- demo show
+function syncTopbar(){ const pn=$("#projectName"),ch=$("#channel"),ky=$("#key"); if(pn) pn.value=state.project.name; if(ch) ch.value=state.channel; if(ky) ky.value=state.key; const lk=$("#prLink"),ln=$("#prLinkNote"),hl=$("#homeLink"),hn=$("#homeLinkNote"); if(lk&&document.activeElement!==lk) lk.value=state.remoteLink||""; if(ln) ln.innerHTML=linkNote(); if(hl&&document.activeElement!==hl) hl.value=state.remoteLink||""; if(hn) hn.innerHTML=linkNote(); } // ---------------------------------------------------------------- demo show
 function loadDemoShow() {
   const p = newProject('ROCKK STYLE – Demo');
   const heart = makeShapeLayer('heart', 'Cuore');
@@ -1828,8 +1677,7 @@ function tick(ts) {
 }
 
 // ---------------------------------------------------------------- init
-function init() {
-  renderNav();
+function init() { applyUiMode(); const bm=$("#btnModeToggle"); if(bm) bm.addEventListener("click",()=>{ localStorage.setItem("rockk_ui_mode", isSimpleMode() ? "advanced" : "simple"); applyUiMode(); renderNav(); go(state.section||"home"); }); renderNav();
   syncTopbar();
   const pn = $('#projectName');
   pn.addEventListener('input', () => { state.project.name = pn.value; });
