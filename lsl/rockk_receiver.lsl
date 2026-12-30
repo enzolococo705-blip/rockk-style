@@ -1,5 +1,6 @@
-// ROCKK STYLE v5 - rockk_receiver.lsl (HTTP + timeline + controllo HUD in cielo)
+// ROCKK STYLE v5.1 - rockk_receiver.lsl (HTTP + timeline + fix S+ + controllo HUD in cielo)
 string CONFIG_NOTECARD = "rockk_config";
+string rxSPlus = "";
 string chan = "rockk-demo";
 string token = "rockk-demo-key";
 string httpUrl = "";
@@ -103,7 +104,8 @@ loadHudShow(string kind) {
 
 addCueLine(string line) {
     line = llStringTrim(line, STRING_TRIM);
-    if (line == "" || line == "END") return;
+    if (line == "") return;
+    if (line == "END") { rxSPlus = ""; return; }
     if (llGetMemoryLimit() >= 32768 && llGetUsedMemory() > 58000) {
         if (rxOverflow == 0) {
             rxOverflow = 1;
@@ -113,6 +115,8 @@ addCueLine(string line) {
     }
     list w = llParseString2List(line, [" "], []);
     string op = llList2String(w, 0);
+    if (op == "S+") { if (llStringLength(rxSPlus) < 4000) rxSPlus += llDeleteSubString(line, 0, 2); return; }
+    if (op == "S" && rxSPlus != "" && llGetListLength(w) >= 13) { w = llListReplaceList(w, [rxSPlus + llList2String(w, 12)], 12, 12); line = llDumpList2String(w, " "); rxSPlus = ""; }
     float t = (float)llList2String(w, 1);
     float d = 0.0;
     if (op == "F") d = (float)llList2String(w, 15);

@@ -66,6 +66,7 @@ test('health reports demo mode and limits', async () => {
   assert.equal(h.body.limits.maxLayers, 6);
   assert.equal(h.body.limits.maxCues, 10);
   assert.equal(h.body.limits.maxMaxPoints, 16);
+  assert.equal(h.body.limits.maxDuration, 60);
   assert.equal(h.body.limits.schedule, false);
   assert.equal(h.body.limits.textureWatermark, true);
 });

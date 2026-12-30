@@ -98,7 +98,7 @@ async function loadLicence() {
     const b = $('#demoBanner');
     if (b) {
       b.hidden = false;
-      b.innerHTML = `<b>VERSIONE DEMO</b> · max ${l.maxLayers} livelli · max ${l.maxCues} elementi timeline · max ${l.maxMaxPoints} punti per figura · ${l.maxProjects} progetto salvato · nessuno spettacolo programmato · texture esportate con scritta DEMO. Passa alla versione completa per togliere i limiti.`;
+      b.innerHTML = `<b>VERSIONE DEMO</b> · max ${l.maxLayers} livelli · max ${l.maxDuration || 60}s durata · max ${l.maxCues} elementi timeline · max ${l.maxMaxPoints} punti per figura · ${l.maxProjects} progetto salvato · nessuno spettacolo programmato · texture esportate con scritta DEMO. Passa alla versione completa per togliere i limiti.`;
     }
     state.project.receiver.maxPoints = Math.min(state.project.receiver.maxPoints, maxPtsCap());
     renderPanelSafe();

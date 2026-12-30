@@ -340,7 +340,7 @@ async function handleApi(req, res, url) {
     }
     const project = normalizeProject(body.project, body.project && body.project.id);
     const armed = armShow(ch, project, !!remote.url);
-    if (!armed.ok) return json(res, 400, armed);
+    if (!armed.ok) return json(res, 400, armed); if (DEMO && LIMITS.maxDuration && armed.duration > LIMITS.maxDuration) { ch.pending = null; ch.schedule = null; ch.show = null; return json(res, 400, { error: `Versione DEMO: durata massima ${LIMITS.maxDuration} secondi (${Math.ceil(armed.duration)}s). ${DEMO_TEXT}`, demoLimit: "duration" }); }
     if (remote.url) {
       if (Number(body.scheduleAt) > Date.now() + 1000 || Number(body.repeat) > 0) {
         return json(res, 400, { error: 'Gli spettacoli programmati non sono disponibili con il collegamento diretto al ricevitore.' });
