@@ -17,3 +17,10 @@ Programma per PC Windows per creare spettacoli di fuochi d'artificio in **Second
 | `lsl/rockk_builder.lsl` | costruttore automatico 1-clic (12..256 prim) |
 | `lsl/rockk_config.txt` | notecard `rockk_config` con i 4 UUID Mixkit |
 ## Suoni (`rockk_config`)
+```
+sound_burst=431a8260-e280-2055-6c7b-a6f58d7d034b
+sound_launch=562e9953-25eb-9e8f-607e-da1774103abf
+sound_crackle=497544bc-e876-3833-e61f-65a1b931e0a6
+sound_finale=cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa
+sound_volume=1.0
+```

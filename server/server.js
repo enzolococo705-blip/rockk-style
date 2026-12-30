@@ -262,7 +262,7 @@ async function handleApi(req, res, url) {
       demo: DEMO,
       limits: {
         maxProjects: LIMITS.maxProjects, maxLayers: LIMITS.maxLayers, maxCues: LIMITS.maxCues,
-        maxMaxPoints: LIMITS.maxMaxPoints, schedule: LIMITS.schedule, textureWatermark: LIMITS.textureWatermark,
+        maxMaxPoints: LIMITS.maxMaxPoints, maxDuration: LIMITS.maxDuration, schedule: LIMITS.schedule, textureWatermark: LIMITS.textureWatermark,
       },
     });
   }
