@@ -1,65 +1,41 @@
-# ROCKK STYLE – FIREWORKS ART CREATOR
+# ROCKK STYLE - FIREWORKS ART CREATOR
 
-Programma per PC con cui crei spettacoli di fuochi d'artificio per **Second Life**: testi, figure disegnate, immagini, effetti e sequenze nel cielo.
+Programma per PC Windows con cui crei spettacoli di fuochi d'artificio per **Second Life**: fuochi multipli, testi, figure disegnate, immagini, sequenze fino a 15+ minuti e audio sincronizzato.
 
 ## Come funziona
+- Il programma gira sul tuo PC (`ROCKK STYLE.exe`, server locale su `http://127.0.0.1:8080`).
+- Il **ricevitore** in Second Life crea il suo indirizzo web (`http-in`) e si collega con la stringa `ROCKK1|http://...|canale|chiave`.
+- La dashboard trasmette in streaming live (`EXEC` / **TRASMETTI IN SL**) verso SL senza server esterni o abbonamenti.
 
-- Il programma gira sul tuo PC (`ROCKK STYLE.exe`).
-- Il **ricevitore** in Second Life crea un suo indirizzo web (http-in).
-- Il programma e il ricevitore si collegano con una **stringa**:
-
-```
-ROCKK1|http://sim..../cap/....|canale|chiave
-```
-
-Nessun tunnel, nessun server esterno, nessun abbonamento.
-
-## Scarica
-
-Il programma è nella pagina **Releases** di questo repository:
-
-1. Apri **Releases** (colonna a destra).
-2. Scarica `ROCKK-STYLE-win64.zip`, oppure usa il link diretto:
-   https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0.0/ROCKK-STYLE-win64.zip
-3. Estrai tutto e apri `ROCKK STYLE.exe`.
+## Scarica e avvia
+1. Scarica `ROCKK-STYLE-win64.zip` dalle Releases: https://github.com/enzolococo705-blip/rockk-style/releases/download/v1.0.0/ROCKK-STYLE-win64.zip
+2. Estrai tutto e apri `ROCKK STYLE.exe`.
 
 ## Contenuto della cartella
-
-| Cartella | Contenuto |
+| File / Cartella | Contenuto |
 |---|---|
-| `server/` | backend locale (Node.js, nessuna dipendenza) |
-| `web/` | Creator: testi, immagini, disegno, effetti, timeline |
-| `lsl/rockk_receiver.lsl` | script del ricevitore in Second Life |
-| `lsl/rockk_hud.lsl` | script della HUD con 13 pulsanti |
+| `server/` | backend locale Node.js (streaming live, compiler, API) |
+| `web/` | Dashboard guidata: INIZIA, Spettacolo 15M, Fuochi, Scritta, Immagine, Disegna, Anteprima |
+| `lsl/rockk_receiver.lsl` | script ricevitore HTTP-in e comandi HUD |
+| `lsl/rockk_engine.lsl` | motore particelle `FX1..FX10`, figure `P1..P64`, schermo `SCREEN` e audio |
+| `lsl/rockk_builder.lsl` | costruttore automatico 1-clic per creare tutti i 76 prim in SL |
+| `lsl/rockk_hud.lsl` | script HUD con effetti rapidi, `Link PC` e tasto `Dashboard` |
 | `lsl/rockk_config.txt` | esempio di notecard |
-| `desktop/` | involucro del programma Windows (Electron) |
-| `commercial/` | guida rapida del cliente |
-
-## Sviluppo
-
-```bash
-cd server && PORT=8080 HOST=127.0.0.1 node server.js
-```
-
-Apri `http://127.0.0.1:8080`.
-
-Programma desktop in sviluppo:
-
-```bash
-cd desktop && npm install && npx electron .
-```
+| `desktop/` | app desktop Windows (Electron) |
+| `commercial/GUIDA_RAPIDA_CLIENTE.md` | guida rapida completa per il cliente |
 
 ## Suoni
-
-Carica un suono in Second Life e metti l'UUID nella notecard `rockk_config` del ricevitore:
-
+4 suoni reali CC0 sono gia attivi di default. Per personalizzarli inserisci gli UUID nella notecard `rockk_config`:
 ```
 sound_burst=UUID
 sound_launch=UUID
+sound_crackle=UUID
 sound_finale=UUID
 sound_volume=1.0
 ```
 
-## Licenza
-
-Software commerciale. Tutti i diritti riservati. La vendita e la distribuzione sono consentite solo al titolare.
+## Sviluppo
+```bash
+cd server && PORT=8080 HOST=127.0.0.1 node server.js
+```
+Apri `http://127.0.0.1:8080`.

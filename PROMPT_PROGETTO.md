@@ -3,20 +3,26 @@
 ## Contesto
 - ROCKK STYLE - Fireworks Art Creator: Node.js + Electron Windows + LSL Second Life.
 - Percorso locale: C:\Users\enzo\.config\freebuff-desktop\local-projects\a930e975-71c4-4741-a796-3c8b6c6dac7f\rockk-style
-- GitHub: https://github.com/enzolococo705-blip/rockk-style.git (branch main)
+- GitHub: https://github.com/enzolococo705-blip/rockk-style.git (branch main, commit precedente 5406808 con 22/22 test pass)
 
-## Fix applicati il 30/12/2026
-- web/js/app.js (+ dist): rimosso import duplicato di fmtClock alla riga 9 (sbloccata tutta la dashboard).
-- lsl/rockk_engine.lsl (+ dist): riparato errore di sintassi in playFxSound e ripristinati COMET/RING/SPIRAL/WAVE/TRAILS/SPARKLES/AERIAL + fireFx da d0aed7d (mantenendo i 4 UUID reali).
-- lsl/rockk_hud.lsl (+ dist): aggiunto tasto "Dashboard" nel menu dialog, supporto BTN_DASHBOARD/BTN_WEB e fallback http://127.0.0.1:8080 in openWeb().
-- lsl/rockk_builder.lsl (+ dist): nuovo script costruttore automatico 1-clic per creare e collegare 75 prim (SCREEN + FX1..FX10 + P1..P64, phantom/trasparenti) usando un cubo PART nel Contenuto.
-- README.md e commercial/GUIDA_RAPIDA_CLIENTE.md: aggiornati al flusso streaming 15M, rockk_builder.lsl e tasto Dashboard su HUD.
+## Oggetti in Second Life osservati
+- Ricevitore: gener 1 (Contenuti visti in screenshot: PART, rockk_builder, rockk_config, rockk_engine.lsl, rockk_receiver; capacita land 22465).
+- HUD in inventario: ROCKK Fire HUD v11 (cartella FUOCHI DI ARTIFICIO 2026).
 
-## Stato attuale e cosa fare subito con l utente
-1. Connessione PC <-> SL (gener 1) verificata OK (GET=ROCKK|idle, EXEC=OK).
-2. L utente vedeva "solo un po di particelle nulla di piu" perche gener 1 in SL aveva 1 solo prim (senza FX1..FX10, P1..P64 e SCREEN).
-3. Far eseguire rockk_builder.lsl dentro gener 1 in SL (con cubo PART nel Contenuto), rimuovere PART, aggiornare gener 1 nella HUD, ricollegare ROCKK1|... in INIZIA e testare Demo rapida / Spettacolo 15M.
-4. Verificare in SL: se immagini su SCREEN sono visibili dal basso (check rotazione 90 deg / facce in showImage) e se aggiungere tasto diretto "Mostra ora in SL" su IMMAGINE/DISEGNA o upgrade rockk_engine v10 su disco.
+## Cosa e stato sistemato e verificato il 30/12/2026
+- web/js/app.js (+ dist): rimosso import duplicato di fmtClock alla riga 9 (dashboard sbloccata).
+- lsl/rockk_engine.lsl (+ dist): riparato playFxSound e ripristinati COMET/RING/SPIRAL/WAVE/TRAILS/SPARKLES/AERIAL + fireFx da d0aed7d (mantenendo i 4 UUID reali).
+- lsl/rockk_hud.lsl (+ dist): aggiunto tasto "Dashboard" nel menu dialog, BTN_DASHBOARD/BTN_WEB e fallback http://127.0.0.1:8080 in openWeb().
+- lsl/rockk_builder.lsl (+ dist): costruttore automatico 1-clic per creare e collegare 75 prim (SCREEN + FX1..FX10 + P1..P64, phantom/trasparenti) dal cubo PART.
+- README.md e commercial/GUIDA_RAPIDA_CLIENTE.md: riscritti e allineati al flusso attuale.
+- Test live SL: con gener 1 piazzato a terra l utente conferma che ORA VEDE i fuochi (prima la dashboard puntava a un altro gener 1 fuori vista).
+- Dashboard da HUD: "Connessione negata da 127.0.0.1" capita solo quando ROCKK STYLE.exe e chiuso sul PC; con porta 8080 attiva funziona.
+- Avviso "nessuno spettacolo ricevuto" in chat SL: esce solo premendo PLAY sulla HUD (comando legacy playShow), NON da "TRASMETTI IN SL" nella dashboard PC (streaming EXEC).
+
+## Prossimi passi per la prossima AI
+1. Verificare che gener 1 a terra abbia completato i 76 prim con rockk_builder.lsl (eliminare PART dopo la fine) e sostituire il vecchio gener 1 dentro ROCKK Fire HUD v11.
+2. Ricollegare la stringa ROCKK1|... aggiornata in INIZIA -> Collega e testare Demo rapida -> TRASMETTI IN SL (fuochi FX1..FX10 + figure P1..P64 + immagini SCREEN).
+3. Valutare con l utente eventuali miglioramenti: orientamento verticale/doppia faccia di SCREEN in showImage(), upgrade rockk_engine.lsl a v10 (fuochi giganti BF_ONE) e tasto "Mostra ora in SL" su IMMAGINE/DISEGNA.
 
 ## Suoni reali CC0 (lsl/suoni_pronti_SL/)
 - sound_launch=cd94e141-9ae5-3fb3-69e4-225446e9e600
@@ -25,7 +31,7 @@
 - sound_finale=60534707-bfd6-3f11-4f86-b43d8aa52804
 
 ## Regole per la prossima AI
-1. In PowerShell 5.1 usare ; (non &&), evitare $home, evitare node -e con doppie virgolette, tenere i comandi sotto 3000 caratteri.
+1. In PowerShell 5.1 usare ; (non &&), evitare $home, evitare node -e con doppie virgolette, comandi sotto 3000 caratteri.
 2. NON committare lsl/suoni_da_convertire/ ne lsl/suoni_pronti_SL/.
-3. Mantenere sempre allineati server/, web/, lsl/ con dist/ROCKK STYLE/resources/.
+3. Tenere allineati server/, web/, lsl/, commercial/ con dist/ROCKK STYLE/resources/.
 4. Verificare sempre git status, node --check e npm test.
