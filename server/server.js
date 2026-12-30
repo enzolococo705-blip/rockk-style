@@ -36,7 +36,7 @@ let remotePush = Promise.resolve();
 let remoteStream = { timers: [], active: false, startedAt: 0, duration: 0, totalCues: 0, sentCues: 0 };
 function stopRemoteStream(){ for(const t of remoteStream.timers) clearTimeout(t); remoteStream.timers=[]; remoteStream.active=false; remote.playing=false; }
 function packLines(lines,maxB=1800){ const out=[]; let cur=""; for(const ln of lines){ const add=cur?"\n"+ln:ln; if(cur&&Buffer.byteLength(cur+add)>maxB){ out.push(cur); cur=ln; } else cur+=add; } if(cur) out.push(cur); return out; }
-function startRemoteStream(text,duration){ stopRemoteStream(); const groups=new Map(); let total=0; for(const raw of String(text||"").split(/\r?\n/)){ const ln=raw.trim(); if(!ln||ln==="END") continue; const t=Math.max(0,Number(ln.split(" ")[1])||0); const b=Math.round(t/0.9)*900; if(!groups.has(b)) groups.set(b,[]); groups.get(b).push(ln); total++; } const buckets=Array.from(groups.entries()).sort((a,b)=>a[0]-b[0]); remoteStream={ timers:[], active:true, startedAt:Date.now(), duration, totalCues:total, sentCues:0 }; remote.playing=true; let seq=remotePost("STOP").catch(()=>{}); for(const [ms,lines] of buckets){ const chunks=packLines(lines,1800); const tm=setTimeout(()=>{ if(!remoteStream.active||!remote.url) return; for(let ci=0;ci<chunks.length;ci++){ const pl="EXEC "+chunks[ci]; seq=seq.catch(()=>{}).then(async()=>{ if(!remoteStream.active||!remote.url) return; if(ci>0) await sleep(200); await remotePost(pl).catch(()=>{}); }); } remoteStream.sentCues+=lines.length; }, ms+120); remoteStream.timers.push(tm); } const endTm=setTimeout(()=>{ if(!remoteStream.active) return; stopRemoteStream(); if(remote.url) remotePost("STOP").catch(()=>{}); }, Math.max(2000,Math.round((duration+8)*1000))); remoteStream.timers.push(endTm); return { streamed:true, buckets:buckets.length, totalCues:total }; }
+function startRemoteStream(text,duration){ stopRemoteStream(); const groups=new Map(); let total=0; for(const raw of String(text||"").split(/\r?\n/)){ const ln=raw.trim(); if(!ln||ln==="END") continue; const t=Math.max(0,Number(ln.split(" ")[1])||0); const b=Math.round(t/1.0)*1000; if(!groups.has(b)) groups.set(b,[]); groups.get(b).push(ln); total++; } const buckets=Array.from(groups.entries()).sort((a,b)=>a[0]-b[0]); remoteStream={ timers:[], active:true, startedAt:Date.now(), duration, totalCues:total, sentCues:0 }; remote.playing=true; let seq=remotePost("STOP").catch(()=>{}); for(const [ms,lines] of buckets){ const chunks=packLines(lines,1800); const tm=setTimeout(()=>{ if(!remoteStream.active||!remote.url) return; for(let ci=0;ci<chunks.length;ci++){ const pl="EXEC "+chunks[ci]; seq=seq.catch(()=>{}).then(async()=>{ if(!remoteStream.active||!remote.url) return; if(ci>0) await sleep(200); await remotePost(pl).catch(async()=>{ if(!remoteStream.active||!remote.url) return; await sleep(280); await remotePost(pl).catch(()=>{}); }); }); } remoteStream.sentCues+=lines.length; }, ms+120); remoteStream.timers.push(tm); } const endTm=setTimeout(()=>{ if(!remoteStream.active) return; stopRemoteStream(); if(remote.url) remotePost("STOP").catch(()=>{}); }, Math.max(2000,Math.round((duration+8)*1000))); remoteStream.timers.push(endTm); return { streamed:true, buckets:buckets.length, totalCues:total }; }
 let remoteCheckInFlight = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -213,9 +213,9 @@ function channelStatus(channel) {
 }
 
 // Stores a compiled show for a channel and marks it pending for the receiver.
-function armShow(ch, project) {
+function armShow(ch, project, allowOversize = false) {
   const result = compiler.compile(project);
-  if (result.bytes > result.maxBytes) {
+  if (!allowOversize && result.bytes > result.maxBytes) {
     return { ok: false, error: 'Spettacolo troppo grande per il ricevitore.', warnings: result.warnings, bytes: result.bytes, maxBytes: result.maxBytes };
   }
   if (result.cues < 1) {
@@ -338,7 +338,7 @@ async function handleApi(req, res, url) {
       }
     }
     const project = normalizeProject(body.project, body.project && body.project.id);
-    const armed = armShow(ch, project);
+    const armed = armShow(ch, project, !!remote.url);
     if (!armed.ok) return json(res, 400, armed);
     if (remote.url) {
       if (Number(body.scheduleAt) > Date.now() + 1000 || Number(body.repeat) > 0) {
@@ -458,7 +458,7 @@ async function handleApi(req, res, url) {
     const channel = cleanChannel(url.searchParams.get('channel'));
     const st = channelStatus(channel);
     if (remote.url) {
-      if (Date.now() - remote.lastCheck > 4000) {
+      if (!remoteStream.active && Date.now() - remote.lastCheck > 4000) {
         if (!remoteCheckInFlight) {
           remoteCheckInFlight = remoteCheck(remote.url, 3500)
             .then((s) => { remote.reachable = true; remote.playing = s.playing; remote.lastCheck = Date.now(); })
@@ -471,7 +471,7 @@ async function handleApi(req, res, url) {
       st.playing = remote.reachable && (remote.playing || remoteStream.active);
       st.receiverState = remote.reachable ? (remote.playing ? 'playing' : 'idle') : 'offline';
     }
-    return json(res, 200, { channel, remote: !!remote.url, ...st });
+    const stream = remoteStream.active ? { active: true, elapsed: Math.min(Math.round(remoteStream.duration), Math.max(0, Math.round((Date.now() - remoteStream.startedAt) / 1000))), duration: Math.round(remoteStream.duration), sentCues: remoteStream.sentCues, totalCues: remoteStream.totalCues } : null; return json(res, 200, { channel, remote: !!remote.url, ...st, stream });
   }
 
   // ---------- In-world (LSL receiver) ----------

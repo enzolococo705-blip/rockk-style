@@ -68,7 +68,7 @@ showMenu() {
         [
             "Esplosione", "Multicolore", "Anello",
             "Spirale", "Fontana", "Pioggia",
-            "Finale HUD", "PLAY PC", "STOP",
+            "Finale HUD", "Dashboard", "STOP",
             "+10m Alto", "Link PC", "Togli Cielo"
         ],
         dlgChan
@@ -143,7 +143,7 @@ pollStatus() {
 }
 
 openWeb(string section) {
-    if (webUrl == "") { showMenu(); return; }
+    if (webUrl == "") webUrl = "http://127.0.0.1:8080";
     string url = webUrl;
     if (section != "" && section != "home") url += "?sec=" + section;
     llLoadURL(llGetOwner(), "ROCKK STYLE Web Creator - " + section, url);
@@ -261,7 +261,7 @@ default {
             else if (msg == "Fontana") { launchOrSend("FX|FOUNTAIN"); showMenu(); }
             else if (msg == "Pioggia") { launchOrSend("FX|STARRAIN"); showMenu(); }
             else if (msg == "Finale HUD") { launchOrSend("FINALE"); }
-            else if (msg == "PLAY PC") { launchOrSend("PLAY"); }
+            else if (msg == "Dashboard") { openWeb("home"); }
             else if (msg == "STOP") { launchOrSend("STOP"); }
             else if (msg == "+10m Alto") { if (skyObj != NULL_KEY && llKey2Name(skyObj) != "") { list det = llGetObjectDetails(skyObj, [OBJECT_POS]); if (llGetListLength(det) > 0) launchOrSend("POS|" + (string)(llList2Vector(det, 0) + <0.0, 0.0, 10.0>)); } else launchOrSend("FX|BURST"); showMenu(); }
             else if (msg == "Link PC") { launchOrSend("SAY"); }
@@ -279,7 +279,7 @@ default {
         if (nm == "BTN_PLAY") launchOrSend("PLAY");
         else if (nm == "BTN_STOP") launchOrSend("STOP");
         else if (nm == "BTN_EFFECTS") launchOrSend("FX|RING");
-        else if (nm == "BTN_COLORS") launchOrSend("FX|MULTICOLOR");
+        else if (nm == "BTN_COLORS") launchOrSend("FX|MULTICOLOR"); else if (nm == "BTN_DASHBOARD" || nm == "BTN_WEB") openWeb("home");
         else if (nm == "BTN_FIREWORKS" || nm == "BTN_HOME" || link == 1) showMenu();
         else {
             integer idx = llListFindList(SECTIONS, [nm]);

@@ -172,8 +172,8 @@ export class Stage {
   // Render the whole timeline at time t.
   renderStory(project, t) {
     const layers = new Map((project.layers || []).map((l) => [l.id, l]));
-    for (const cue of project.timeline || []) {
-      payCue(this, cue, layers, t, project);
+    const tl = project.timeline || []; for (let i = 0; i < tl.length; i++) {
+      payCue(this, tl[i], layers, t, project, i);
     }
   }
 
@@ -183,10 +183,10 @@ export class Stage {
   }
 }
 
-function payCue(stage, cue, layers, t, project) {
+function payCue(stage, cue, layers, t, project, idx = 0) {
   const start = Number(cue.start) || 0;
   if (cue.kind === 'fx') {
-    const parts = stage._partsFor(cue, (project.timeline || []).indexOf(cue));
+    const fxDur = Number(cue.fx && cue.fx.duration) || 1.4; const fxLife = Number(cue.fx && cue.fx.life) || 2.2; if (t < start - 0.05 || t > start + fxDur + fxLife + 1.2) return; const parts = stage._partsFor(cue, idx);
     stage.drawFxParticles(parts, t);
     return;
   }
