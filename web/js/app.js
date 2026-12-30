@@ -1524,7 +1524,7 @@ async function sendCurrentShow({ play = true } = {}) {
   }
   if (scheduleAt) toast(`Spettacolo programmato per ${new Date(scheduleAt).toLocaleString('it-IT')}.`, 'ok', 5000);
   else if (prepareOnly) toast(`Spettacolo pronto (${res.cues} comandi, ${res.bytes} byte). Premi PLAY da HUD o Web.`, 'ok', 5000);
-  else toast(`Spettacolo inviato a Second Life: ${res.cues} comandi, ${res.bytes} byte, durata ${res.duration} s.`, 'ok', 4500);
+  else if (res.streamed) { state.stageMode = "story"; state.previewTime = 0; state.playing = true; toast(`Streaming live avviato (${res.cues} comandi, durata ${res.duration} s)!`, "ok", 5000); } else toast(`Spettacolo inviato a Second Life: ${res.cues} comandi, ${res.bytes} byte, durata ${res.duration} s.`, "ok", 4500);
   (res.warnings || []).slice(0, 2).forEach((w) => toast(w, '', 5500));
   renderPanelSafe();
   setTimeout(pollStatus, 900);

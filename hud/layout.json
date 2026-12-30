@@ -1,23 +1,160 @@
 {
-  "title": "ROCKK STYLE",
-  "subtitle": "FIREWORKS ART CREATOR",
-  "tagline": "YOUR IMAGINATION. YOUR FIREWORKS. YOUR SKY.",
-  "plate": { "w": 0.50, "h": 0.28, "thickness": 0.008 },
-  "buttonThickness": 0.006,
-  "atlas": { "w": 2000, "h": 1120 },
-  "buttons": [
-    { "name": "BTN_HOME",     "label": "HOME",      "sub": "",              "style": "section", "color": "#59d8ff", "x": -0.210, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_FIREWORKS","label": "FIREWORKS", "sub": "",              "style": "section", "color": "#ffd65c", "x": -0.126, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_TEXT",     "label": "TEXT",      "sub": "CREATOR",       "style": "section", "color": "#ff5a8a", "x": -0.042, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_IMAGE",    "label": "IMAGE",     "sub": "CREATOR",       "style": "section", "color": "#59d8ff", "x":  0.042, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_DRAW",     "label": "DRAWING",   "sub": "FREE",          "style": "section", "color": "#a77bff", "x":  0.126, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_ANIM",     "label": "ANIMATION", "sub": "STUDIO",        "style": "section", "color": "#59d8ff", "x":  0.210, "y":  0.045, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_COLORS",   "label": "COLORS",    "sub": "",              "style": "section", "color": "#ff5a8a", "x": -0.168, "y": -0.027, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_EFFECTS",  "label": "EFFECTS",   "sub": "",              "style": "section", "color": "#ffd65c", "x": -0.084, "y": -0.027, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_TIMELINE", "label": "TIMELINE",  "sub": "",              "style": "section", "color": "#a77bff", "x":  0.000, "y": -0.027, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_PREVIEW",  "label": "PREVIEW",   "sub": "",              "style": "section", "color": "#59d8ff", "x":  0.084, "y": -0.027, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_PROJECTS", "label": "PROJECTS",  "sub": "",              "style": "section", "color": "#ffd65c", "x":  0.168, "y": -0.027, "w": 0.074, "h": 0.064 },
-    { "name": "BTN_PLAY",     "label": "PLAY",      "sub": "INVIA E AVVIA", "style": "play",    "color": "#ffd65c", "x": -0.086, "y": -0.098, "w": 0.270, "h": 0.058 },
-    { "name": "BTN_STOP",     "label": "STOP",      "sub": "",              "style": "stop",    "color": "#ff5a8a", "x":  0.141, "y": -0.098, "w": 0.160, "h": 0.058 }
-  ]
+    "title":  "ROCKK STYLE",
+    "subtitle":  "LIVE PYROTECHNICS HUD",
+    "tagline":  "100% IN-WORLD CONTROL",
+    "plate":  {
+                  "w":  0.50,
+                  "h":  0.28,
+                  "thickness":  0.008
+              },
+    "buttonThickness":  0.006,
+    "atlas":  {
+                  "w":  2000,
+                  "h":  1120
+              },
+    "buttons":  [
+                    {
+                        "name":  "BTN_HOME",
+                        "label":  "MENU",
+                        "sub":  "COMPLETO",
+                        "style":  "section",
+                        "color":  "#59d8ff",
+                        "x":  -0.210,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_FIREWORKS",
+                        "label":  "ESPLOSIONE",
+                        "sub":  "PEONIA",
+                        "style":  "section",
+                        "color":  "#ffd65c",
+                        "x":  -0.126,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_TEXT",
+                        "label":  "MULTI",
+                        "sub":  "COLORE",
+                        "style":  "section",
+                        "color":  "#ff5a8a",
+                        "x":  -0.042,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_IMAGE",
+                        "label":  "ANELLO",
+                        "sub":  "NEL CIELO",
+                        "style":  "section",
+                        "color":  "#59d8ff",
+                        "x":  0.042,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_DRAW",
+                        "label":  "SPIRALE",
+                        "sub":  "ROTANTE",
+                        "style":  "section",
+                        "color":  "#a77bff",
+                        "x":  0.126,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_ANIM",
+                        "label":  "FONTANA",
+                        "sub":  "ORO",
+                        "style":  "section",
+                        "color":  "#ffb347",
+                        "x":  0.210,
+                        "y":  0.045,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_COLORS",
+                        "label":  "PIOGGIA",
+                        "sub":  "STELLE",
+                        "style":  "section",
+                        "color":  "#4fe0a0",
+                        "x":  -0.168,
+                        "y":  -0.027,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_EFFECTS",
+                        "label":  "FINALE",
+                        "sub":  "SHOW",
+                        "style":  "section",
+                        "color":  "#ffd65c",
+                        "x":  -0.084,
+                        "y":  -0.027,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_TIMELINE",
+                        "label":  "ALZA",
+                        "sub":  "+10m",
+                        "style":  "section",
+                        "color":  "#59d8ff",
+                        "x":  0.000,
+                        "y":  -0.027,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_PREVIEW",
+                        "label":  "ABBASSA",
+                        "sub":  "-10m",
+                        "style":  "section",
+                        "color":  "#a77bff",
+                        "x":  0.084,
+                        "y":  -0.027,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_PROJECTS",
+                        "label":  "SPOSTA",
+                        "sub":  "AV / IND",
+                        "style":  "section",
+                        "color":  "#ff5a8a",
+                        "x":  0.168,
+                        "y":  -0.027,
+                        "w":  0.074,
+                        "h":  0.064
+                    },
+                    {
+                        "name":  "BTN_PLAY",
+                        "label":  "PLAY SHOW",
+                        "sub":  "AVVIA SPETTACOLO PC",
+                        "style":  "play",
+                        "color":  "#ffd65c",
+                        "x":  -0.086,
+                        "y":  -0.098,
+                        "w":  0.270,
+                        "h":  0.058
+                    },
+                    {
+                        "name":  "BTN_STOP",
+                        "label":  "STOP",
+                        "sub":  "FERMA",
+                        "style":  "stop",
+                        "color":  "#ff5a8a",
+                        "x":  0.141,
+                        "y":  -0.098,
+                        "w":  0.160,
+                        "h":  0.058
+                    }
+                ]
 }

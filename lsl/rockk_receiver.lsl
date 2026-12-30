@@ -243,6 +243,7 @@ default {
             llHTTPResponse(id, 200, "ROCKK|" + st);
             return;
         }
+        if (llGetSubString(body, 0, 4) == "EXEC ") { string chunk = llDeleteSubString(body, 0, 4); list el = llParseString2List(chunk, ["\n", "\r"], []); integer ei; for (ei = 0; ei < llGetListLength(el); ei++) { string ln = llStringTrim(llList2String(el, ei), STRING_TRIM); if (ln != "" && ln != "END") llMessageLinked(LINK_THIS, 1, ln, ""); } llHTTPResponse(id, 200, "OK"); return; }
         if (llGetSubString(body, 0, 4) == "SHOW ") {
             string rest = llDeleteSubString(body, 0, 4);
             integer s2 = llSubStringIndex(rest, " ");

@@ -7,8 +7,8 @@ const PROFILES = {
   full: {
     demo: false,
     maxProjects: 200,
-    maxLayers: 40,
-    maxCues: 400,
+    maxLayers: 200,
+    maxCues: 5000,
     maxMaxPoints: 64,
     schedule: true,
     textureWatermark: false,

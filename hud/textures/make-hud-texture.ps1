@@ -79,7 +79,7 @@ $plateRect = New-Object System.Drawing.RectangleF -ArgumentList $x0, $y0, $w0, $
 $pfill = New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $plateRect, (Get-Color '#121a3c'), (Get-Color '#060811'), ([single]90)
 $g.FillPath($pfill, $platePath); $pfill.Dispose()
 $ppen = New-Object System.Drawing.Pen -ArgumentList (Get-Color '#3b4c8c'), ([single]6)
-$g.DrawPath($ppen, $platePath); $ppen.Dispose()
+$g.DrawPath($ppen, $platePath); $ppen.Dispose(); $gp2=New-Object System.Drawing.Pen -ArgumentList (Get-Color $GOLD 160),([single]3); $g.DrawPath($gp2,(New-RoundPath ($x0+10) ($y0+10) ($w0-20) ($h0-20) 28)); $gp2.Dispose(); $dl=New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList (New-Object System.Drawing.RectangleF ([single]52),([single]216),([single]($W-104)),([single]4)),(Get-Color $GOLD 220),(Get-Color $CYAN 220),([single]0); $g.FillRectangle($dl,[single]52,[single]216,[single]($W-104),[single]4); $dl.Dispose()
 
 function Get-FitFont([string]$text, [single]$maxSize, [single]$minSize, [single]$maxW) {
   $size = $maxSize
@@ -140,21 +140,14 @@ foreach ($b in $layout.buttons) {
   $path = New-RoundPath $bx $by $bw $bh 22
   $brect = New-Object System.Drawing.RectangleF -ArgumentList $bx, $by, $bw, $bh
 
-  if ($b.style -eq 'section') {
-    $gp = New-Object System.Drawing.Pen -ArgumentList (Get-Color $b.color 44), ([single]12)
-    $g.DrawPath($gp, $path); $gp.Dispose()
-    $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $brect, (Get-Color '#1e2856'), (Get-Color '#0a0f22'), ([single]90)
-    $g.FillPath($fill, $path); $fill.Dispose()
-    $pen = New-Object System.Drawing.Pen -ArgumentList (Get-Color $b.color 240), ([single]5)
-    $g.DrawPath($pen, $path); $pen.Dispose()
-    $maxW = [single]($bw - 58)
-    if ([string]$b.sub -ne '') {
-      Draw-Label $b.label 50 $col $cx ([single]($cy - 24)) $maxW
-      Draw-Label $b.sub 25 (Get-Color '#c3cff2') $cx ([single]($cy + 28)) $maxW
-    } else {
-      Draw-Label $b.label 50 $col $cx $cy $maxW
-    }
-  }
+  if ($b.style -eq 'section') { # LED_BAR_V2
+    $gp1=New-Object System.Drawing.Pen -ArgumentList (Get-Color $b.color 32),([single]18); $g.DrawPath($gp1,$path); $gp1.Dispose()
+    $gp2=New-Object System.Drawing.Pen -ArgumentList (Get-Color $b.color 72),([single]9); $g.DrawPath($gp2,$path); $gp2.Dispose()
+    $fill=New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $brect,(Get-Color '#232e5e'),(Get-Color '#090d1c'),([single]90); $g.FillPath($fill,$path); $fill.Dispose()
+    $sh=New-Object System.Drawing.RectangleF -ArgumentList ($bx+6),($by+6),($bw-12),([single]($bh*0.44)); $sb=New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $sh,(Get-Color '#ffffff' 30),(Get-Color '#ffffff' 0),([single]90); $sp=New-RoundPath ($bx+6) ($by+6) ($bw-12) ([single]($bh*0.44)) 16; $g.FillPath($sb,$sp); $sb.Dispose(); $sp.Dispose()
+    $lb=New-Object System.Drawing.SolidBrush -ArgumentList (Get-Color $b.color 255); $lp=New-RoundPath ($bx+28) ($by+8) ($bw-56) 9 4; $g.FillPath($lb,$lp); $lb.Dispose(); $lp.Dispose()
+    $pen=New-Object System.Drawing.Pen -ArgumentList (Get-Color $b.color 220),([single]4); $g.DrawPath($pen,$path); $pen.Dispose()
+    $maxW=[single]($bw-50); if([string]$b.sub -ne ''){ Draw-Label $b.label 46 (Get-Color '#ffffff') $cx ([single]($cy-20)) $maxW; Draw-Label $b.sub 26 $col $cx ([single]($cy+30)) $maxW } else { Draw-Label $b.label 48 (Get-Color '#ffffff') $cx $cy $maxW } }
   elseif ($b.style -eq 'play') {
     $fill = New-Object System.Drawing.Drawing2D.LinearGradientBrush -ArgumentList $brect, (Get-Color '#ffe98f'), (Get-Color '#ffb02e'), ([single]90)
     $g.FillPath($fill, $path); $fill.Dispose()

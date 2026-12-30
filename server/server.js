@@ -33,6 +33,10 @@ const REMOTE_CHUNK = 1000; // caratteri per richiesta al ricevitore
 const REMOTE_GAP_MS = 1100; // pausa tra i blocchi (Second Life limita le richieste)
 let remote = { url: '', channel: '', key: '', link: '', reachable: false, playing: false, lastCheck: 0 };
 let remotePush = Promise.resolve();
+let remoteStream = { timers: [], active: false, startedAt: 0, duration: 0, totalCues: 0, sentCues: 0 };
+function stopRemoteStream(){ for(const t of remoteStream.timers) clearTimeout(t); remoteStream.timers=[]; remoteStream.active=false; remote.playing=false; }
+function packLines(lines,maxB=1800){ const out=[]; let cur=""; for(const ln of lines){ const add=cur?"\n"+ln:ln; if(cur&&Buffer.byteLength(cur+add)>maxB){ out.push(cur); cur=ln; } else cur+=add; } if(cur) out.push(cur); return out; }
+function startRemoteStream(text,duration){ stopRemoteStream(); const groups=new Map(); let total=0; for(const raw of String(text||"").split(/\r?\n/)){ const ln=raw.trim(); if(!ln||ln==="END") continue; const t=Math.max(0,Number(ln.split(" ")[1])||0); const b=Math.round(t/0.9)*900; if(!groups.has(b)) groups.set(b,[]); groups.get(b).push(ln); total++; } const buckets=Array.from(groups.entries()).sort((a,b)=>a[0]-b[0]); remoteStream={ timers:[], active:true, startedAt:Date.now(), duration, totalCues:total, sentCues:0 }; remote.playing=true; let seq=remotePost("STOP").catch(()=>{}); for(const [ms,lines] of buckets){ const chunks=packLines(lines,1800); const tm=setTimeout(()=>{ if(!remoteStream.active||!remote.url) return; for(let ci=0;ci<chunks.length;ci++){ const pl="EXEC "+chunks[ci]; seq=seq.catch(()=>{}).then(async()=>{ if(!remoteStream.active||!remote.url) return; if(ci>0) await sleep(200); await remotePost(pl).catch(()=>{}); }); } remoteStream.sentCues+=lines.length; }, ms+120); remoteStream.timers.push(tm); } const endTm=setTimeout(()=>{ if(!remoteStream.active) return; stopRemoteStream(); if(remote.url) remotePost("STOP").catch(()=>{}); }, Math.max(2000,Math.round((duration+8)*1000))); remoteStream.timers.push(endTm); return { streamed:true, buckets:buckets.length, totalCues:total }; }
 let remoteCheckInFlight = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -340,12 +344,7 @@ async function handleApi(req, res, url) {
       if (Number(body.scheduleAt) > Date.now() + 1000 || Number(body.repeat) > 0) {
         return json(res, 400, { error: 'Gli spettacoli programmati non sono disponibili con il collegamento diretto al ricevitore.' });
       }
-      await queueShow(armed.showId, ch.show.text);
-      if (!body.prepareOnly) {
-        await remotePost('PLAY');
-        remote.playing = true;
-      }
-      return json(res, 200, { ...armed, prepared: !!body.prepareOnly, remote: true });
+      const warns=(armed.warnings||[]).filter((w)=>!w.startsWith("Spettacolo troppo grande")); if(!body.prepareOnly){ const info=startRemoteStream(ch.show.text,ch.show.duration); return json(res,200,{...armed,warnings:warns,prepared:false,remote:true,streamed:true,buckets:info.buckets}); } return json(res,200,{...armed,warnings:warns,prepared:true,remote:true,streamed:true});
     }
     const scheduleAt = Number(body.scheduleAt) || 0;
     const repeat = Math.max(0, Math.min(100, Math.round(Number(body.repeat) || 0)));
@@ -366,7 +365,7 @@ async function handleApi(req, res, url) {
     if (!ch) return json(res, 400, { error: 'Canale o chiave non validi.' });
     const action = String(body.action || '').toUpperCase();
     if (remote.url) {
-      if (action === 'STOP' || action === 'CLEAR') {
+      if (action === 'STOP' || action === 'CLEAR') { stopRemoteStream();
         await remotePost(action);
         remote.playing = false;
         if (action === 'CLEAR') ch.show = null;
@@ -374,10 +373,7 @@ async function handleApi(req, res, url) {
       }
       if (action === 'PLAY') {
         if (!ch.show) return json(res, 400, { error: 'Nessuno spettacolo pronto. Premi prima INVIA A SECOND LIFE.' });
-        await remotePush.catch(() => {});
-        await remotePost('PLAY');
-        remote.playing = true;
-        return json(res, 200, { ok: true, action: 'PLAY', showId: ch.show.id, duration: ch.show.duration, remote: true });
+        const info=startRemoteStream(ch.show.text,ch.show.duration); return json(res,200,{ok:true,action:"PLAY",showId:ch.show.id,duration:ch.show.duration,remote:true,streamed:true,buckets:info.buckets});
       }
       if (action === 'FX') {
         const fx = body.fx && typeof body.fx === 'object' ? body.fx : {};
@@ -472,7 +468,7 @@ async function handleApi(req, res, url) {
         await remoteCheckInFlight;
       }
       st.online = remote.reachable;
-      st.playing = remote.reachable && remote.playing;
+      st.playing = remote.reachable && (remote.playing || remoteStream.active);
       st.receiverState = remote.reachable ? (remote.playing ? 'playing' : 'idle') : 'offline';
     }
     return json(res, 200, { channel, remote: !!remote.url, ...st });
