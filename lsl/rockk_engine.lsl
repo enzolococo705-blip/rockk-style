@@ -201,10 +201,10 @@ showShape(vector pos, float width, float depth, vector rgb, integer useOrig, str
         integer link = llList2Integer(primLinks, i);
         vector p = decodePoint(bytes, i);
         vector col = rgb; if (useOrig) col = decodeColor(bytes, i);
-        float z = 0.0; if (depth > 0.0) z = ((float)(i % 7) / 6.0 - 0.5) * depth;
+        float z = 0.0;
         shapeCols += [col];
-        llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(pos + toSl(<p.x * half, p.y * half, z>)), PRIM_COLOR, 0, col, 1.0, PRIM_GLOW, 0, 0.55, PRIM_FULLBRIGHT, 0, TRUE]);
-        llLinkParticleSystem(link, sparkleFor(col, dur));
+        llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(pos + toSl(<p.x * half, p.y * half, z>)), PRIM_SIZE, <0.26, 0.26, 0.26>, PRIM_COLOR, 0, col, 1.0, PRIM_GLOW, 0, 0.12, PRIM_FULLBRIGHT, 0, TRUE]);
+        llLinkParticleSystem(link, []);
     }
     shapeActive = 1; shapeCount = n; shapeEnd = now() + dur;
     shapeFade = dur * 0.25; if (shapeFade > 0.8) shapeFade = 0.8; if (shapeFade < 0.2) shapeFade = 0.2;
@@ -245,20 +245,20 @@ updateMorph(float t) {
         integer link = llList2Integer(primLinks, i);
         vector off = llList2Vector(morphA, i) * (1.0 - k) + llList2Vector(morphB, i) * k;
         vector col = llList2Vector(morphColA, i) * (1.0 - k) + llList2Vector(morphColB, i) * k;
-        llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(morphPos + toSl(off)), PRIM_COLOR, 0, col, alpha, PRIM_GLOW, 0, 0.55, PRIM_FULLBRIGHT, 0, TRUE]);
+        llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(morphPos + toSl(off)), PRIM_SIZE, <0.26, 0.26, 0.26>, PRIM_COLOR, 0, col, alpha, PRIM_GLOW, 0, 0.12, PRIM_FULLBRIGHT, 0, TRUE]);
     }
     if (k >= 1.0) { morphActive = 0; shapeActive = 1; shapeCount = morphN; shapeEnd = t + 0.6; shapeFade = 0.6; shapeCols = morphColB; }
 }
 
 hideImg() {
     imgActive = 0;
-    if (screenLink >= 0) { llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, 0, <1, 1, 1>, 0.0]); llLinkParticleSystem(screenLink, []); }
+    if (screenLink >= 0) { llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, ALL_SIDES, <1, 1, 1>, 0.0, PRIM_GLOW, ALL_SIDES, 0.0]); llLinkParticleSystem(screenLink, []); }
 }
 
 showImage(vector pos, float width, float rotDeg, vector rgb, float fadeIn, float fadeOut, string uuid, float dur) {
     if (screenLink < 0) return;
     imgCol = rgb;
-    llSetLinkPrimitiveParamsFast(screenLink, [PRIM_POS_LOCAL, clampLocal(pos), PRIM_SIZE, <width, width, 0.02>, PRIM_ROT_LOCAL, llEuler2Rot(<0, 0, rotDeg * DEG_TO_RAD>), PRIM_TEXTURE, 0, uuid, <1, 1, 0>, <0, 0, 0>, 0.0, PRIM_COLOR, 0, imgCol, 0.0, PRIM_FULLBRIGHT, 0, TRUE, PRIM_GLOW, 0, 0.25]);
+    llSetLinkPrimitiveParamsFast(screenLink, [PRIM_POS_LOCAL, clampLocal(pos), PRIM_SIZE, <width, 0.02, width>, PRIM_ROT_LOCAL, llEuler2Rot(<0, 0, rotDeg * DEG_TO_RAD>), PRIM_COLOR, ALL_SIDES, <1, 1, 1>, 0.0, PRIM_GLOW, ALL_SIDES, 0.0, PRIM_TEXTURE, 1, uuid, <1, 1, 0>, <0, 0, 0>, 0.0, PRIM_TEXTURE, 3, uuid, <1, 1, 0>, <0, 0, 0>, 0.0, PRIM_COLOR, 1, imgCol, 0.0, PRIM_COLOR, 3, imgCol, 0.0, PRIM_FULLBRIGHT, 1, TRUE, PRIM_FULLBRIGHT, 3, TRUE, PRIM_GLOW, 1, 0.12, PRIM_GLOW, 3, 0.12]);
     llLinkParticleSystem(screenLink, []);
     imgActive = 1; imgStart = now(); imgEnd = now() + dur; imgIn = fadeIn; imgOut = fadeOut;
 }
@@ -268,7 +268,7 @@ updateImg(float t) {
     float a = 1.0;
     if (imgIn > 0.01 && t < imgStart + imgIn) a = (t - imgStart) / imgIn;
     if (imgOut > 0.01 && t > imgEnd - imgOut) a = (imgEnd - t) / imgOut;
-    llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, 0, imgCol, clamp01(a)]);
+    float aa = clamp01(a); llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, 1, imgCol, aa, PRIM_COLOR, 3, imgCol, aa]);
     if (t >= imgEnd) hideImg();
 }
 
