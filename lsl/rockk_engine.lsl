@@ -67,16 +67,16 @@ startConfig() {
 
 setupLinks() {
     primLinks = []; fxLinks = []; fxBusyUntil = []; screenLink = -1;
-    list raw = [];
+    
     integer total = llGetNumberOfPrims();
     integer i;
     for (i = 1; i <= total; i++) {
         string nm = llGetLinkName(i);
-        if (llGetSubString(nm, 0, 0) == "P") { integer pn = (integer)llGetSubString(nm, 1, -1); if (pn > 0 && pn <= MAX_CONSTELLATION) raw += [pn, i]; }
+        if (llGetSubString(nm, 0, 0) == "P") { integer pn = (integer)llGetSubString(nm, 1, -1); if (pn > 0 && pn <= MAX_CONSTELLATION) primLinks += [pn * 1000 + i]; }
         else if (llGetSubString(nm, 0, 1) == "FX" && (integer)llGetSubString(nm, 2, -1) > 0) { fxLinks += i; fxBusyUntil += 0.0; }
         else if (nm == "SCREEN") screenLink = i;
     }
-    if (llGetListLength(raw) > 0) { raw = llListSort(raw, 2, TRUE); primLinks = llList2ListStrided(llDeleteSubList(raw, 0, 0), 0, -1, 2); }
+    if (llGetListLength(primLinks) > 1) primLinks = llListSort(primLinks, 1, TRUE);
 }
 
 list particleParams(string kind, vector rgb, integer count, float size, float speed, float life, float spread, float grav, float dur) {
@@ -145,11 +145,11 @@ clearFx() {
 hideShape() {
     integer i;
     for (i = 0; i < llGetListLength(primLinks); i++) {
-        integer link = llList2Integer(primLinks, i);
+        integer link = (llList2Integer(primLinks, i) % 1000);
         llLinkParticleSystem(link, []);
         llSetLinkPrimitiveParamsFast(link, [PRIM_GLOW, 0, 0.0, PRIM_COLOR, 0, <1, 1, 1>, 0.0, PRIM_FULLBRIGHT, 0, FALSE]);
     }
-    shapeActive = 0; shapeCount = 0; morphActive = 0; shapeBuf = "";
+    shapeActive = 0; shapeCount = 0; morphActive = 0; shapeCols = []; morphA = []; morphB = []; morphColA = []; morphColB = []; shapeBuf = "";
 }
 
 list sparkleFor(vector col, float dur) {
@@ -166,6 +166,7 @@ list sparkleFor(vector col, float dur) {
     ];
 }
 
+integer hpBuf(integer pos) { string d = "0123456789ABCDEF"; integer hi = llSubStringIndex(d, llGetSubString(shapeBuf, pos, pos)); integer lo = llSubStringIndex(d, llGetSubString(shapeBuf, pos + 1, pos + 1)); if (hi < 0) hi = 0; if (lo < 0) lo = 0; return hi * 16 + lo; }
 integer hexPair(string s, integer pos) {
     string digits = "0123456789ABCDEF";
     integer hi = llSubStringIndex(digits, llGetSubString(s, pos, pos));
@@ -176,24 +177,24 @@ integer hexPair(string s, integer pos) {
 vector decodePoint(string bytes, integer i) { integer b = i * 10; return <((float)hexPair(bytes, b) / 254.0) * 2.0 - 1.0, ((float)hexPair(bytes, b + 2) / 254.0) * 2.0 - 1.0, 0>; }
 vector decodeColor(string bytes, integer i) { integer b = i * 10; return <(float)hexPair(bytes, b + 4) / 254.0, (float)hexPair(bytes, b + 6) / 254.0, (float)hexPair(bytes, b + 8) / 254.0>; }
 
-showShape(vector pos, float width, float depth, vector rgb, integer useOrig, string bytes, float dur) {
+showShape(vector pos, float width, float depth, vector rgb, integer useOrig, float dur) {
     integer np = llGetListLength(primLinks);
     if (np == 0) return;
-    integer n = llStringLength(bytes) / 10;
+    integer n = llStringLength(shapeBuf) / 10;
     if (n > np) n = np;
     if (n <= 0) return;
     integer i;
     for (i = 0; i < np; i++) {
-        integer link = llList2Integer(primLinks, i);
+        integer link = (llList2Integer(primLinks, i) % 1000);
         llLinkParticleSystem(link, []);
         llSetLinkPrimitiveParamsFast(link, [PRIM_COLOR, 0, <1, 1, 1>, 0.0, PRIM_GLOW, 0, 0.0, PRIM_FULLBRIGHT, 0, FALSE]);
     }
     float half = width * 0.5;
     shapeCols = [];
     for (i = 0; i < n; i++) {
-        integer link = llList2Integer(primLinks, i);
-        vector p = decodePoint(bytes, i);
-        vector col = rgb; if (useOrig) col = decodeColor(bytes, i);
+        integer link = (llList2Integer(primLinks, i) % 1000);
+        integer b = i * 10; vector p = <((float)hpBuf(b) / 254.0) * 2.0 - 1.0, ((float)hpBuf(b + 2) / 254.0) * 2.0 - 1.0, 0>;
+        vector col = rgb; if (useOrig) col = <(float)hpBuf(b + 4) / 254.0, (float)hpBuf(b + 6) / 254.0, (float)hpBuf(b + 8) / 254.0>;
         float z = 0.0;
         shapeCols += [col];
         llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(pos + toSl(<p.x * half, p.y * half, z>)), PRIM_SIZE, <0.26, 0.26, 0.26>, PRIM_COLOR, 0, col, 1.0, PRIM_GLOW, 0, 0.12, PRIM_FULLBRIGHT, 0, TRUE]);
@@ -209,7 +210,7 @@ startMorph(vector pos, float width, vector colA, vector colB, integer origA, int
     if (np == 0) return;
     integer na = llStringLength(bytesA) / 10; integer nb = llStringLength(bytesB) / 10;
     if (na <= 0 || nb <= 0) return;
-    integer n = np; if (na < n) n = na; if (n > 128) n = 128;
+    integer n = np; if (na < n) n = na; if (n > 64) n = 64;
     morphA = []; morphB = []; morphColA = []; morphColB = [];
     integer i; float half = width * 0.5;
     for (i = 0; i < n; i++) {
@@ -222,7 +223,7 @@ startMorph(vector pos, float width, vector colA, vector colB, integer origA, int
     }
     morphN = n; morphPos = pos; morphStart = now(); morphDur = dur; morphActive = 1; shapeActive = 0;
     for (i = n; i < np; i++) {
-        integer link = llList2Integer(primLinks, i);
+        integer link = (llList2Integer(primLinks, i) % 1000);
         llLinkParticleSystem(link, []);
         llSetLinkPrimitiveParamsFast(link, [PRIM_COLOR, 0, <1, 1, 1>, 0.0, PRIM_GLOW, 0, 0.0]);
     }
@@ -235,12 +236,12 @@ updateMorph(float t) {
     float alpha = 1.0; if (k > 0.82) alpha = (1.0 - k) / 0.18; if (k < 0.08) alpha = k / 0.08;
     integer i;
     for (i = 0; i < morphN; i++) {
-        integer link = llList2Integer(primLinks, i);
+        integer link = (llList2Integer(primLinks, i) % 1000);
         vector off = llList2Vector(morphA, i) * (1.0 - k) + llList2Vector(morphB, i) * k;
         vector col = llList2Vector(morphColA, i) * (1.0 - k) + llList2Vector(morphColB, i) * k;
         llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(morphPos + toSl(off)), PRIM_SIZE, <0.26, 0.26, 0.26>, PRIM_COLOR, 0, col, alpha, PRIM_GLOW, 0, 0.12, PRIM_FULLBRIGHT, 0, TRUE]);
     }
-    if (k >= 1.0) { morphActive = 0; shapeActive = 1; shapeCount = morphN; shapeEnd = t + 0.6; shapeFade = 0.6; shapeCols = morphColB; }
+    if (k >= 1.0) { morphActive = 0; shapeActive = 1; shapeCount = morphN; shapeEnd = t + 0.6; shapeFade = 0.6; shapeCols = morphColB; morphA = []; morphB = []; morphColA = []; morphColB = []; }
 }
 
 hideImg() {
@@ -273,7 +274,7 @@ executeLine(string line) {
     if (op == "F" && nw >= 16) {
         fireFx(llList2String(w, 2), toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), <(float)llList2String(w, 6) / 255.0, (float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0>, (integer)llList2String(w, 9), (float)llList2String(w, 10), (float)llList2String(w, 11), (float)llList2String(w, 12), (float)llList2String(w, 13), (float)llList2String(w, 14), (float)llList2String(w, 15));
     } else if (op == "S+") { shapeBuf += llDeleteSubString(line, 0, 2); } else if (op == "S" && nw >= 13) {
-        showShape(toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), (float)llList2String(w, 6), (float)llList2String(w, 7), <(float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0, (float)llList2String(w, 10) / 255.0>, (integer)llList2String(w, 11), shapeBuf + llList2String(w, 12), (float)llList2String(w, 2)); shapeBuf = "";
+        shapeBuf += llList2String(w, 12); vector sp = toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>); float sw = (float)llList2String(w, 6); float sd = (float)llList2String(w, 7); vector sc = <(float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0, (float)llList2String(w, 10) / 255.0>; integer so = (integer)llList2String(w, 11); float sdu = (float)llList2String(w, 2); w = []; showShape(sp, sw, sd, sc, so, sdu); shapeBuf = "";
     } else if (op == "M" && nw >= 17) {
         startMorph(toSl(<(float)llList2String(w, 3), (float)llList2String(w, 4), (float)llList2String(w, 5)>), (float)llList2String(w, 6), <(float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0>, <(float)llList2String(w, 10) / 255.0, (float)llList2String(w, 11) / 255.0, (float)llList2String(w, 12) / 255.0>, (integer)llList2String(w, 13), (integer)llList2String(w, 14), llList2String(w, 15), llList2String(w, 16), (float)llList2String(w, 2));
     } else if (op == "I" && nw >= 14) {
@@ -287,7 +288,7 @@ executeLine(string line) {
 
 default {
     state_entry() {
-        llOwnerSay("ROCKK STYLE v4 engine pronto (mem " + (string)llGetUsedMemory() + "/" + (string)llGetMemoryLimit() + ")");
+        llOwnerSay("ROCKK STYLE v4.2 engine pronto (free " + (string)llGetFreeMemory() + "/" + (string)llGetMemoryLimit() + ")");
         if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in basso in rockk_engine!");
         setupLinks();
         llSetTimerEvent(0.2);
@@ -336,7 +337,7 @@ default {
             else if (left < shapeFade && shapeCount > 0) {
                 float a = left / shapeFade;
                 integer k;
-                for (k = 0; k < shapeCount; k++) llSetLinkPrimitiveParamsFast(llList2Integer(primLinks, k), [PRIM_COLOR, 0, llList2Vector(shapeCols, k), a]);
+                for (k = 0; k < shapeCount; k++) llSetLinkPrimitiveParamsFast((llList2Integer(primLinks, k) % 1000), [PRIM_COLOR, 0, llList2Vector(shapeCols, k), a]);
             }
         }
         integer i;
