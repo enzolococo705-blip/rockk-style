@@ -5,10 +5,10 @@ key=rockk-demo-key
 
 SUONI (facoltativi, solo ricevitore)
 Metti l'UUID del suono caricato in Second Life (Inventario > Carica > Suono):
-sound_burst=1faad7fc-6222-a75d-5758-dd7124d2ea01
-sound_launch=cd94e141-9ae5-3fb3-69e4-225446e9e600
-sound_finale=60534707-bfd6-3f11-4f86-b43d8aa52804
-sound_crackle=b1b7220f-ad27-da17-0e98-dd0b45ef97d4
+sound_burst=431a8260-e280-2055-6c7b-a6f58d7d034b
+sound_launch=562e9953-25eb-9e8f-607e-da1774103abf
+sound_finale=cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa
+sound_crackle=497544bc-e876-3833-e61f-65a1b931e0a6
 sound_volume=1.0
 Se una riga manca, quel suono non parte.
 

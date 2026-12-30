@@ -151,7 +151,7 @@ openWeb(string section) {
 
 default {
     state_entry() {
-        if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in basso in rockk_hud!"); llPreloadSound("cd94e141-9ae5-3fb3-69e4-225446e9e600"); llPreloadSound("1faad7fc-6222-a75d-5758-dd7124d2ea01"); llPreloadSound("b1b7220f-ad27-da17-0e98-dd0b45ef97d4"); llPreloadSound("60534707-bfd6-3f11-4f86-b43d8aa52804");
+        if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in basso in rockk_hud!"); llPreloadSound("562e9953-25eb-9e8f-607e-da1774103abf"); llPreloadSound("431a8260-e280-2055-6c7b-a6f58d7d034b"); llPreloadSound("497544bc-e876-3833-e61f-65a1b931e0a6"); llPreloadSound("cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa"); llListen(-774422, "", NULL_KEY, "");
         llSetTimerEvent(2.5);
         startConfig();
         updateText();
@@ -239,7 +239,7 @@ default {
     }
 
     listen(integer ch, string name, key id, string msg) {
-        if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
+        if (ch == -774422 && llGetOwnerKey(id) == llGetOwner()) { if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; if (sp >= 0) su = llGetSubString(pl, 0, sp - 1); if (llStringLength(su) >= 32) llTriggerSound(su, 1.0); } return; } if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
             if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llTriggerSound(su, sv); } else if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
                 skyObj = id;
                 skyReady = 1;
