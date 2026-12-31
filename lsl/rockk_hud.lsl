@@ -1,5 +1,5 @@
 // =====================================================================
-//  FIRE IN THE SKY v7.2 PREMIUM - rockk_hud.lsl (Blender Mesh + UV)
+//  FIRE IN THE SKY v7.3 PREMIUM - rockk_hud.lsl (Blender Mesh + UV)
 // =====================================================================
 string DEFAULT_WEB_URL = "https://fire-in-the-sky.onrender.com";
 string EDITION = "p";
@@ -114,17 +114,17 @@ default {
     state_entry() {
         if (llGetMemoryLimit() < 32768) llOwnerSay("ATTENZIONE: attiva MONO in rockk_hud!");
         llSetClickAction(CLICK_ACTION_TOUCH);
-        llPreloadSound("562e9953-25eb-9e8f-607e-da1774103abf"); llPreloadSound("431a8260-e280-2055-6c7b-a6f58d7d034b");
-        llPreloadSound("497544bc-e876-3833-e61f-65a1b931e0a6"); llPreloadSound("cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa");
+        llPreloadSound("a79afb5e-1fca-78f8-e94f-84b500a51f2d"); llPreloadSound("431a8260-e280-2055-6c7b-a6f58d7d034b");
+        llPreloadSound("497544bc-e876-3833-e61f-65a1b931e0a6");
         llListen(-774422, "", NULL_KEY, ""); llSetTimerEvent(2.5); captureBase(); applyFrameLook(); applyHudGeom();
     }
     on_rez(integer p) { llSetClickAction(CLICK_ACTION_TOUCH); llSetTimerEvent(2.5); applyFrameLook(); applyHudGeom(); }
     changed(integer c) { if (c & CHANGED_INVENTORY) applyScreenTex(); }
     object_rez(key id) { skyObj = id; updateText(); }
     listen(integer ch, string name, key id, string msg) {
-        if (ch == -774422 && llGetOwnerKey(id) == llGetOwner()) { if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; if (sp >= 0) su = llGetSubString(pl, 0, sp - 1); if (llStringLength(su) >= 32) llPlaySound(su, 1.0); } return; }
+        if (ch == -774422 && llGetOwnerKey(id) == llGetOwner()) { if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; if (sp >= 0) su = llGetSubString(pl, 0, sp - 1); if (llStringLength(su) >= 32) llTriggerSound(su, 1.0); } return; }
         if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
-            if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llPlaySound(su, sv); }
+            if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llTriggerSound(su, sv); }
             else if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
                 skyObj = id; skyReady = 1; rezTimeout = 0.0; integer sep = llSubStringIndex(msg, "|");
                 if (sep >= 0) { string ul = llStringTrim(llDeleteSubString(msg, 0, sep), STRING_TRIM); if (llGetSubString(ul, 0, 3) == "http") skyUrl = ul; }

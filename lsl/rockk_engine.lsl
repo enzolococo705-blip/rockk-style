@@ -1,12 +1,13 @@
-// ROCKK STYLE v5.8 - rockk_engine.lsl (4 UUID Mixkit + HUD) (Mega espansione + suono diretto + SCREEN)
-string sndBurst = "431a8260-e280-2055-6c7b-a6f58d7d034b";
-string sndLaunch = "562e9953-25eb-9e8f-607e-da1774103abf";
+// ROCKK STYLE v6.4 - rockk_engine.lsl (1-Emitter + Launch Trail + Sync 1.40s)
+string sndMissile = "a79afb5e-1fca-78f8-e94f-84b500a51f2d";
 string sndCrackle = "497544bc-e876-3833-e61f-65a1b931e0a6";
-string sndFinale = "cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa";
+float MISSILE_DELAY = 1.40;
 float sndVolume = 1.0;
 integer dbgCount = 5;
-
-list fxLinks = [];
+list fxQTime = [];
+list fxQLine = [];
+float lastSfxAt = -10.0;
+float lastCrackleAt = -10.0;list fxLinks = [];
 list fxBusyUntil = [];
 integer screenLink = -1;
 
@@ -19,24 +20,14 @@ vector imgCol = <1, 1, 1>;
 
 float clamp01(float v) { if (v < 0.0) return 0.0; if (v > 1.0) return 1.0; return v; }
 vector clampLocal(vector p) { if (llVecMag(p) > 50.0) return llVecNorm(p) * 50.0; return p; }
-preloadSounds() { llPreloadSound(sndBurst); llPreloadSound(sndLaunch); llPreloadSound(sndCrackle); llPreloadSound(sndFinale); }
-
-string pickSound(string kind) {
-    if (kind == "COMET" || kind == "FOUNTAIN" || kind == "SPIRAL" || kind == "WAVE") return sndLaunch;
-    if (kind == "STARRAIN" || kind == "SPARKLES" || kind == "TRAILS") return sndCrackle;
-    if (kind == "FINALE") return sndFinale;
-    return sndBurst;
-}
-
-playFxSound(string kind) {
-    string su = pickSound(kind);
-    if (dbgCount > 0) { dbgCount--; llOwnerSay("SFX: " + kind + " -> " + llGetSubString(su, 0, 7)); }
-    llTriggerSound(su, sndVolume);
-    llRegionSayTo(llGetOwner(), -774422, "SFX|" + su + "|" + (string)sndVolume);
-    llMessageLinked(LINK_THIS, 20, su + "|" + (string)sndVolume, "");
-}
-
-setupLinks() {
+preloadSounds() { llPreloadSound(sndMissile); llPreloadSound(sndCrackle); }
+emitSound(string su, float vol) {
+    if (su == "") return;
+    llTriggerSound(su, vol);
+    list od = llGetObjectDetails(llGetOwner(), [OBJECT_POS]);
+    if (llGetListLength(od) > 0 && llVecDist(llGetPos(), llList2Vector(od, 0)) > 32.0) llRegionSayTo(llGetOwner(), -774422, "SFX|" + su + "|" + (string)vol);
+    llMessageLinked(LINK_THIS, 20, su + "|" + (string)vol, "");
+}setupLinks() {
     fxLinks = []; fxBusyUntil = []; screenLink = -1;
     integer total = llGetNumberOfPrims(); integer i;
     for (i = 1; i <= total; i++) {
@@ -87,35 +78,77 @@ fireFx(string kind, vector pos, vector rgb, integer count, float size, float spe
         PSYS_SRC_ANGLE_BEGIN, angBegin, PSYS_SRC_ANGLE_END, angEnd, PSYS_SRC_OMEGA, omega
     ];
     integer nl = llGetListLength(fxLinks);
-    if (nl == 0) { llLinkParticleSystem(LINK_THIS, params); playFxSound(kind); return; }
+    if (nl == 0) { llLinkParticleSystem(LINK_THIS, params); return; }
     integer pick = 0; integer found = 0; float t = llGetTime(); float best = 1.0e9; integer i;
     for (i = 0; i < nl; i++) { float busy = llList2Float(fxBusyUntil, i); if (!found && busy <= t) { pick = i; found = 1; } else if (!found && busy < best) { best = busy; pick = i; } }
     integer link = llList2Integer(fxLinks, pick);
     llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(pos)]);
-    llLinkParticleSystem(link, params); playFxSound(kind);
+    llLinkParticleSystem(link, params);
     fxBusyUntil = llListReplaceList(fxBusyUntil, [t + dur + partLife + 0.5], pick, pick);
 }
 
-clearFx() { llLinkParticleSystem(LINK_THIS, []); integer i; for (i = 0; i < llGetListLength(fxLinks); i++) { llLinkParticleSystem(llList2Integer(fxLinks, i), []); fxBusyUntil = llListReplaceList(fxBusyUntil, [0.0], i, i); } }
+clearFx() { fxQTime = []; fxQLine = []; llLinkParticleSystem(LINK_THIS, []); integer i; for (i = 0; i < llGetListLength(fxLinks); i++) { llLinkParticleSystem(llList2Integer(fxLinks, i), []); fxBusyUntil = llListReplaceList(fxBusyUntil, [0.0], i, i); } }
 hideImg() { imgActive = 0; if (screenLink >= 0) { llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, ALL_SIDES, <1, 1, 1>, 0.0, PRIM_GLOW, ALL_SIDES, 0.0]); llLinkParticleSystem(screenLink, []); } }
 showImage(vector pos, float width, float rotDeg, vector rgb, float fadeIn, float fadeOut, string uuid, float dur) { if (screenLink < 0) return; imgCol = rgb; llSetLinkPrimitiveParamsFast(screenLink, [PRIM_POS_LOCAL, clampLocal(pos), PRIM_SIZE, <width, 0.02, width>, PRIM_ROT_LOCAL, llEuler2Rot(<0, 0, rotDeg * DEG_TO_RAD>), PRIM_COLOR, ALL_SIDES, <1, 1, 1>, 0.0, PRIM_GLOW, ALL_SIDES, 0.0, PRIM_TEXTURE, 1, uuid, <1, 1, 0>, <0, 0, 0>, 0.0, PRIM_TEXTURE, 3, uuid, <1, 1, 0>, <0, 0, 0>, 0.0, PRIM_COLOR, 1, imgCol, 0.0, PRIM_COLOR, 3, imgCol, 0.0, PRIM_FULLBRIGHT, 1, TRUE, PRIM_FULLBRIGHT, 3, TRUE, PRIM_GLOW, 1, 0.12, PRIM_GLOW, 3, 0.12]); llLinkParticleSystem(screenLink, []); imgActive = 1; imgStart = llGetTime(); imgEnd = imgStart + dur; imgIn = fadeIn; imgOut = fadeOut; }
 updateImg(float t) { if (!imgActive || screenLink < 0) return; float a = 1.0; if (imgIn > 0.01 && t < imgStart + imgIn) a = (t - imgStart) / imgIn; if (imgOut > 0.01 && t > imgEnd - imgOut) a = (imgEnd - t) / imgOut; float aa = clamp01(a); llSetLinkPrimitiveParamsFast(screenLink, [PRIM_COLOR, 1, imgCol, aa, PRIM_COLOR, 3, imgCol, aa]); if (t >= imgEnd) hideImg(); }
-executeLine(string line) {
-    line = llStringTrim(line, STRING_TRIM);
-    string hd = llGetSubString(line, 0, 1);
+launchTrail(vector fp, vector fc) {
+    integer nl = llGetListLength(fxLinks); if (nl == 0) return;
+    vector lp = fp - <0.0, 0.0, 11.0>;
+    vector wp = llGetPos() + lp;
+    if (wp.z < 1.5) lp.z = lp.z + (1.5 - wp.z);
+    integer pick = 0; integer found = 0; float t = llGetTime(); float best = 1.0e9; integer i;
+    for (i = 0; i < nl; i++) { float b = llList2Float(fxBusyUntil, i); if (!found && b <= t) { pick = i; found = 1; } else if (!found && b < best) { best = b; pick = i; } }
+    integer link = llList2Integer(fxLinks, pick);
+    llSetLinkPrimitiveParamsFast(link, [PRIM_POS_LOCAL, clampLocal(lp)]);
+    llLinkParticleSystem(link, [
+        PSYS_SRC_PATTERN, PSYS_SRC_PATTERN_ANGLE, PSYS_PART_FLAGS, PSYS_PART_INTERP_COLOR_MASK | PSYS_PART_INTERP_SCALE_MASK | PSYS_PART_EMISSIVE_MASK | PSYS_PART_FOLLOW_VELOCITY_MASK,
+        PSYS_PART_START_COLOR, <1.0, 0.92, 0.60>, PSYS_PART_END_COLOR, fc, PSYS_PART_START_ALPHA, 1.0, PSYS_PART_END_ALPHA, 0.0,
+        PSYS_PART_START_GLOW, 0.45, PSYS_PART_END_GLOW, 0.05, PSYS_PART_BLEND_FUNC_SOURCE, PSYS_PART_BF_SOURCE_ALPHA, PSYS_PART_BLEND_FUNC_DEST, PSYS_PART_BF_ONE,
+        PSYS_PART_START_SCALE, <0.25, 0.95, 0.0>, PSYS_PART_END_SCALE, <0.06, 0.25, 0.0>,
+        PSYS_PART_MAX_AGE, 0.55, PSYS_SRC_BURST_RATE, 0.03, PSYS_SRC_BURST_PART_COUNT, 4, PSYS_SRC_BURST_RADIUS, 0.1,
+        PSYS_SRC_BURST_SPEED_MIN, 9.5, PSYS_SRC_BURST_SPEED_MAX, 11.5, PSYS_SRC_MAX_AGE, 0.95, PSYS_SRC_ACCEL, <0.0, 0.0, -1.2>,
+        PSYS_SRC_ANGLE_BEGIN, 0.0, PSYS_SRC_ANGLE_END, 0.04
+    ]);
+    fxBusyUntil = llListReplaceList(fxBusyUntil, [t + 1.25], pick, pick);
+}
+fireFxLine(list w) {
+    fireFx(llList2String(w, 2), <(float)llList2String(w, 3), (float)llList2String(w, 5), (float)llList2String(w, 4)>, <(float)llList2String(w, 6) / 255.0, (float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0>, (integer)llList2String(w, 9), (float)llList2String(w, 10), (float)llList2String(w, 11), (float)llList2String(w, 12), (float)llList2String(w, 13), (float)llList2String(w, 14), (float)llList2String(w, 15));
+}
+flushFxQueue(float t) {
+    while (llGetListLength(fxQTime) > 0 && llList2Float(fxQTime, 0) <= t) {
+        string ln = llList2String(fxQLine, 0); fxQTime = llDeleteSubList(fxQTime, 0, 0); fxQLine = llDeleteSubList(fxQLine, 0, 0);
+        list w = llParseString2List(ln, [" "], []); if (llGetListLength(w) >= 16) fireFxLine(w);
+    }
+}executeLine(string line) {
+    line = llStringTrim(line, STRING_TRIM); string hd = llGetSubString(line, 0, 1);
     if (hd != "F " && hd != "I " && hd != "H ") return;
     if (llGetListLength(fxLinks) == 0 && screenLink < 0) setupLinks();
     list w = llParseString2List(line, [" "], []); integer nw = llGetListLength(w); if (nw < 2) return;
     string op = llList2String(w, 0);
-    if (op == "F" && nw >= 16) { string fk = llList2String(w, 2); vector fp = <(float)llList2String(w, 3), (float)llList2String(w, 5), (float)llList2String(w, 4)>; vector fc = <(float)llList2String(w, 6) / 255.0, (float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0>; integer fcnt = (integer)llList2String(w, 9); float fsz = (float)llList2String(w, 10); float fsp = (float)llList2String(w, 11); float flf = (float)llList2String(w, 12); float fspr = (float)llList2String(w, 13); float fgr = (float)llList2String(w, 14); float fdu = (float)llList2String(w, 15); w = []; fireFx(fk, fp, fc, fcnt, fsz, fsp, flf, fspr, fgr, fdu); }
+    if (op == "F" && nw >= 16) {
+        string fk = llList2String(w, 2); float now = llGetTime();
+        if (fk == "FOUNTAIN" || fk == "STARRAIN" || fk == "SPARKLES") {
+            if ((now - lastCrackleAt) >= 0.60) { lastCrackleAt = now; emitSound(sndCrackle, sndVolume * 0.85); }
+            fireFxLine(w);
+        } else {
+            if ((now - lastSfxAt) >= 0.30) {
+                lastSfxAt = now; emitSound(sndMissile, sndVolume);
+                vector fp = <(float)llList2String(w, 3), (float)llList2String(w, 5), (float)llList2String(w, 4)>;
+                vector fc = <(float)llList2String(w, 6) / 255.0, (float)llList2String(w, 7) / 255.0, (float)llList2String(w, 8) / 255.0>;
+                launchTrail(fp, fc);
+            }
+            if (llGetListLength(fxQTime) >= 40) { fxQTime = llDeleteSubList(fxQTime, 0, 0); fxQLine = llDeleteSubList(fxQLine, 0, 0); }
+            fxQTime += (now + MISSILE_DELAY); fxQLine += line;
+        }
+        w = [];
+    }
     else if (op == "I" && nw >= 14) { vector ip = <(float)llList2String(w, 3), (float)llList2String(w, 5), (float)llList2String(w, 4)>; float iw = (float)llList2String(w, 6); float ir = (float)llList2String(w, 7); vector ic = <(float)llList2String(w, 8) / 255.0, (float)llList2String(w, 9) / 255.0, (float)llList2String(w, 10) / 255.0>; float ifi = (float)llList2String(w, 11); float ifo = (float)llList2String(w, 12); string iuu = llList2String(w, 13); float idu = (float)llList2String(w, 2); w = []; showImage(ip, iw, ir, ic, ifi, ifo, iuu, idu); }
     else if (op == "H") { string target = llList2String(w, 2); if (target == "ALL" || target == "IMG") hideImg(); }
 }
-
 default {
-    state_entry() { setupLinks(); llOwnerSay("ROCKK STYLE v5.8 engine (FX=" + (string)llGetListLength(fxLinks) + ") | free=" + (string)llGetFreeMemory() + "/" + (string)llGetMemoryLimit()); if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in rockk_engine!"); llSetTimerEvent(0.2); preloadSounds(); llTriggerSound(sndBurst, sndVolume); llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndBurst + "|" + (string)sndVolume); hideImg(); }
+    state_entry() { setupLinks(); llOwnerSay("ROCKK STYLE v6.4 engine (FX=" + (string)llGetListLength(fxLinks) + ") | free=" + (string)llGetFreeMemory() + "/" + (string)llGetMemoryLimit()); if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in rockk_engine!"); llSetTimerEvent(0.05); preloadSounds(); hideImg(); }
     on_rez(integer p) { setupLinks(); }
     changed(integer change) { if (change & CHANGED_LINK) { if (llGetInventoryType("rockk_builder") == INVENTORY_NONE && llGetInventoryType("rockk_builder.lsl") == INVENTORY_NONE) setupLinks(); } if (change & CHANGED_INVENTORY) setupLinks(); }
-    link_message(integer sender, integer num, string str, key id) { if (num == 1) executeLine(str); else if (num == 10) { hideImg(); clearFx(); } else if (num == 11) { preloadSounds(); llTriggerSound(sndFinale, sndVolume); llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndFinale + "|" + (string)sndVolume); llMessageLinked(LINK_THIS, 20, sndFinale + "|" + (string)sndVolume, ""); } }
-    timer() { float t = llGetTime(); updateImg(t); integer i; for (i = 0; i < llGetListLength(fxLinks); i++) { float busy = llList2Float(fxBusyUntil, i); if (busy > 0.0 && busy <= t) { llLinkParticleSystem(llList2Integer(fxLinks, i), []); fxBusyUntil = llListReplaceList(fxBusyUntil, [0.0], i, i); } } }
+    link_message(integer sender, integer num, string str, key id) { if (num == 1) executeLine(str); else if (num == 10) { hideImg(); if (str != "END") clearFx(); } else if (num == 11) { preloadSounds(); } }
+    timer() { float t = llGetTime(); flushFxQueue(t); updateImg(t); integer i; for (i = 0; i < llGetListLength(fxLinks); i++) { float busy = llList2Float(fxBusyUntil, i); if (busy > 0.0 && busy <= t) { llLinkParticleSystem(llList2Integer(fxLinks, i), []); fxBusyUntil = llListReplaceList(fxBusyUntil, [0.0], i, i); } } }
 }

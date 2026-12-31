@@ -278,7 +278,7 @@ async function handleApi(req, res, url) {
   const sess = getSession(reqSid(req, url));
   if (p === '/api/health' && method === 'GET') {
     const u = url.searchParams.get('u');
-    if (u && SIGN_SECRET) { const vd = verifyEdition(u, url.searchParams.get('e'), url.searchParams.get('g')); if (vd !== null) sess.demo = vd; }
+    const edP = url.searchParams.get('e'); if (SIGN_SECRET && (u || edP === 'd')) { const vd = verifyEdition(u, edP, url.searchParams.get('g')); if (vd !== null) sess.demo = vd; }
     const lim = sessionLimits(sess);
     return json(res, 200, {
       ok: true, name: 'FIRE IN THE SKY', version: '1.0.0', maxShowBytes: compiler.MAX_SHOW_BYTES, time: Date.now(),
