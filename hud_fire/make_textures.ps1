@@ -41,12 +41,21 @@ Pad $g 24 378 778 112 (C 210 145 28) (C 138 82 14) (C 255 218 110) (C 255 190 60
 Txt $g $dT 24 388 778 56 19 (C 255 252 240);Txt $g $dS 24 442 778 34 10 (C 255 240 198) 0
 Pad $g 814 378 186 112 (C 20 44 66) (C 12 26 42) (C 72 198 240) (C 72 198 240) 16
 Txt $g 'LINK PC' 814 390 186 52 13 (C 235 248 255);Txt $g 'ROCKK1|' 814 438 186 34 10 (C 135 218 245) 0
-if($menu){Pad $g 636 74 140 104 (C 12 15 26) (C 8 10 18) (C 95 215 255) (C 70 210 255) 12;$itA=($lang -eq 'it');$ck=[char]0x2713;$dt=[char]0x00B7
-Pad $g 642 80 128 44 (if($itA){C 58 44 18}else{C 24 30 48}) (if($itA){C 36 28 12}else{C 16 20 34}) (if($itA){C 255 204 72}else{C 60 72 100}) (C 255 204 72) 9
-Txt $g (if($itA){"$ck IT $dt Italiano"}else{"  IT $dt Italiano"}) 642 80 128 44 10 (if($itA){C 255 228 140}else{C 220 230 245})
-Pad $g 642 128 128 44 (if(!$itA){C 58 44 18}else{C 24 30 48}) (if(!$itA){C 36 28 12}else{C 16 20 34}) (if(!$itA){C 255 204 72}else{C 60 72 100}) (C 255 204 72) 9
-Txt $g (if(!$itA){"$ck EN $dt English"}else{"  EN $dt English"}) 642 128 128 44 10 (if(!$itA){C 255 228 140}else{C 220 230 245})}
-$b.Save($out,[Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$b.Dispose()}
+if($menu){
+Pad $g 636 74 140 104 (C 12 15 26) (C 8 10 18) (C 95 215 255) (C 70 210 255) 12
+$itA=($lang -eq 'it'); $ck=[char]0x2713; $dt=[char]0x00B7
+if($itA){
+$a1=C 62 46 18; $a2=C 38 28 10; $ab=C 255 204 72; $at=C 255 232 145; $al="$ck IT $dt Italiano"
+$b1=C 24 30 48; $b2=C 16 20 34; $bb=C 72 86 120; $bt=C 226 234 248; $bl="EN $dt English"
+} else {
+$a1=C 24 30 48; $a2=C 16 20 34; $ab=C 72 86 120; $at=C 226 234 248; $al="IT $dt Italiano"
+$b1=C 62 46 18; $b2=C 38 28 10; $bb=C 255 204 72; $bt=C 255 232 145; $bl="$ck EN $dt English"
+}
+Pad $g 642 80 128 44 $a1 $a2 $ab (C 255 204 72) 9
+Txt $g $al 642 80 128 44 10.5 $at
+Pad $g 642 128 128 44 $b1 $b2 $bb (C 255 204 72) 9
+Txt $g $bl 642 128 128 44 10.5 $bt
+}$b.Save($out,[Drawing.Imaging.ImageFormat]::Png);$g.Dispose();$b.Dispose()}
 $dt=[char]0x00B7;$fi=@('ESPLOSIONE','ANELLO','SPIRALE','FONTANA','PIOGGIA','MULTICOLORE');$ci=@('AVVIA','STOP','FINALE','+10m CIELO','TOGLI CIELO')
 $fe=@('BURST','RING','SPIRAL','FOUNTAIN','STAR RAIN','MULTICOLOR');$ce=@('PLAY','STOP','FINALE','+10m SKY','CLEAR SKY')
 MakeUI (Join-Path $PWD 'hud_fire\fire_hud_ui_it.png') 'CONSOLE PIROTECNICA SL' 'ICONA' $fi $ci 'APRI DASHBOARD' "Show 15m $dt Scritte $dt Immagini $dt Disegno $dt Musica $dt Progetti" 'it' $false
