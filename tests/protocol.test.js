@@ -195,7 +195,7 @@ test('projects: save, list, load, duplicate, delete', async () => {
 test('static web app is served', async () => {
   const idx = await getText('/');
   assert.equal(idx.status, 200);
-  assert.ok(idx.text.includes('ROCKK STYLE'));
+  assert.ok(idx.text.includes('FIRE IN THE SKY'));
   const js = await getText('/js/app.js');
   assert.equal(js.status, 200);
   const trav = await getText('/..%2f..%2fserver%2fserver.js');

@@ -1,46 +1,46 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ROCKK STYLE – Fireworks Art Creator</title>
+  <title>FIRE IN THE SKY - Fireworks Art Creator</title>
   <link rel="stylesheet" href="css/app.css">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <div class="brand"><b>ROCKK</b> STYLE<span>FIREWORKS ART CREATOR</span></div>
-    <div class="grow"><input id="projectName" type="text" placeholder="Nome progetto" aria-label="Nome progetto"></div>
-    <div class="conn"><div class="conn-adv"><label>Canale <input id="channel" type="text" placeholder="rockk-demo" aria-label="Canale"></label><label>Chiave <input id="key" type="password" placeholder="chiave" aria-label="Chiave"></label></div><span id="statusPill" class="pill off"><i></i><span id="statusText">ricevitore offline</span></span><button type="button" class="btn sm" id="btnModeToggle">&#x2699; Avanzate</button></div>
+    <div class="brand"><b>FIRE IN</b> THE SKY<span data-i18n="brand_sub">FIREWORKS ART CREATOR</span></div>
+    <div class="grow"><input id="projectName" type="text" data-i18n-ph="project_ph" placeholder="Project name" aria-label="Project name"></div>
+    <div class="conn"><div class="conn-adv"><label><span data-i18n="lbl_channel">Channel</span> <input id="channel" type="text" placeholder="rockk-demo"></label><label><span data-i18n="lbl_key">Key</span> <input id="key" type="password" data-i18n-ph="key_ph" placeholder="key"></label></div><span id="statusPill" class="pill off"><i></i><span id="statusText" data-i18n="offline">receiver offline</span></span><button type="button" class="btn sm" id="btnLangToggle" title="IT / EN">&#x1F310; EN</button><button type="button" class="btn sm" id="btnModeToggle">&#x2699; Advanced</button></div>
   </header>
   <div id="demoBanner" class="demo-banner" hidden></div>
   <div class="layout">
-    <nav id="nav" aria-label="Sezioni"></nav>
+    <nav id="nav" aria-label="Sections"></nav>
     <main id="panel"></main>
     <aside id="side">
       <div class="stage-wrap" id="stageWrap">
         <canvas id="preview"></canvas>
       </div>
       <div class="stage-tabs" id="stageTabs">
-        <button class="btn sm" data-mode="layer">Livello</button>
-        <button class="btn sm" data-mode="story">Spettacolo</button>
+        <button class="btn sm" data-mode="layer" data-i18n="tab_layer">Layer</button>
+        <button class="btn sm" data-mode="story" data-i18n="tab_story">Show</button>
       </div>
       <div class="transport" id="transport">
-        <button class="btn sm primary" id="btnPreviewPlay">▶ Anteprima</button>
-        <input type="range" id="previewTime" min="0" max="10" step="0.05" value="0" aria-label="Tempo anteprima">
+        <button class="btn sm primary" id="btnPreviewPlay" data-i18n="btn_prev">&#x25B6; Preview</button>
+        <input type="range" id="previewTime" min="0" max="10" step="0.05" value="0" aria-label="Preview time">
         <span class="time" id="previewClock">0.00 / 0.00</span><button type="button" class="btn sm" id="btnAudioToggle">&#x1F50A;</button>
       </div>
       <div>
-        <div class="move-pad" id="movePad"><div class="move-head"><b>Direzione Fuochi</b><select id="moveStep" aria-label="Passo"><option value="2">2 m</option><option value="5" selected>5 m</option><option value="10">10 m</option></select></div><div class="move-grid"><button type="button" class="btn sm" data-mv="0,0,1">&#x2191; Avanti</button><button type="button" class="btn sm" data-mv="0,1,0">&#x25B2; Alto</button><button type="button" class="btn sm" data-mv="0,0,-1">&#x2193; Indietro</button><button type="button" class="btn sm" data-mv="-1,0,0">&#x25C0; Sinistra</button><button type="button" class="btn sm" data-mv="0,-1,0">&#x25BC; Basso</button><button type="button" class="btn sm" data-mv="1,0,0">&#x25B6; Destra</button></div><div class="move-foot"><span id="moveOffset" class="small muted">X: 0m &middot; Alt: 0m &middot; Prof: 0m</span><button type="button" class="btn sm" id="btnMoveReset">&#x2302; Centro</button></div></div><h3 style="margin-top:4px">Elementi dello spettacolo</h3>
+        <div class="move-pad" id="movePad"><div class="move-head"><b data-i18n="move_title">Fireworks Position</b><select id="moveStep" aria-label="Step"><option value="2">2 m</option><option value="5" selected>5 m</option><option value="10">10 m</option></select></div><div class="move-grid"><button type="button" class="btn sm" data-mv="0,0,1" data-i18n="mv_fwd">&#x2191; Forward</button><button type="button" class="btn sm" data-mv="0,1,0" data-i18n="mv_up">&#x25B2; Up</button><button type="button" class="btn sm" data-mv="0,0,-1" data-i18n="mv_back">&#x2193; Back</button><button type="button" class="btn sm" data-mv="-1,0,0" data-i18n="mv_left">&#x25C0; Left</button><button type="button" class="btn sm" data-mv="0,-1,0" data-i18n="mv_down">&#x25BC; Down</button><button type="button" class="btn sm" data-mv="1,0,0" data-i18n="mv_right">&#x25B6; Right</button></div><div class="move-foot"><span id="moveOffset" class="small muted">X: 0m &middot; Y: 0m &middot; Z: 0m</span><button type="button" class="btn sm" id="btnMoveReset" data-i18n="mv_reset">&#x2302; Center</button></div></div><h3 style="margin-top:4px" data-i18n="layers_title">Show Elements</h3>
         <div class="layer-list" id="layerList"></div>
         <div class="btns" style="margin-top:8px">
-          <button class="btn sm" id="btnNewLayer">+ Nuovo livello</button>
-          <button class="btn sm" id="btnDupLayer">Duplica</button>
-          <button class="btn sm danger" id="btnDelLayer">Elimina</button>
+          <button class="btn sm" id="btnNewLayer" data-i18n="btn_new_layer">+ New Layer</button>
+          <button class="btn sm" id="btnDupLayer" data-i18n="btn_dup">Duplicate</button>
+          <button class="btn sm danger" id="btnDelLayer" data-i18n="btn_del">Delete</button>
         </div>
       </div>
-      <div class="note small" id="stageHint">Scegli un livello o aggiungine uno dagli strumenti.</div>
+      <div class="note small" id="stageHint" data-i18n="stage_hint">Select a layer or create one using the tools.</div>
     </aside>
   </div>
 </div>
