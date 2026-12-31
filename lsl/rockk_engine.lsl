@@ -2,8 +2,6 @@
 string sndBurst = "431a8260-e280-2055-6c7b-a6f58d7d034b";
 string sndLaunch = "562e9953-25eb-9e8f-607e-da1774103abf";
 string sndCrackle = "497544bc-e876-3833-e61f-65a1b931e0a6";
-string sndLaunch = "562e9953-25eb-9e8f-607e-da1774103abf";
-string sndCrackle = "497544bc-e876-3833-e61f-65a1b931e0a6";
 string sndFinale = "cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa";
 float sndVolume = 1.0;
 integer dbgCount = 5;
@@ -29,19 +27,16 @@ string pickSound(string kind) {
     if (kind == "FINALE") return sndFinale;
     return sndBurst;
 }
-string pickSound(string kind) {
-    if (kind == "COMET" || kind == "FOUNTAIN" || kind == "SPIRAL" || kind == "WAVE") return sndLaunch;
-    if (kind == "STARRAIN" || kind == "SPARKLES" || kind == "TRAILS") return sndCrackle;
-    if (kind == "FINALE") return sndFinale;
-    return sndBurst;
-}
+
 playFxSound(string kind) {
     string su = pickSound(kind);
     if (dbgCount > 0) { dbgCount--; llOwnerSay("SFX: " + kind + " -> " + llGetSubString(su, 0, 7)); }
     llTriggerSound(su, sndVolume);
     llRegionSayTo(llGetOwner(), -774422, "SFX|" + su + "|" + (string)sndVolume);
     llMessageLinked(LINK_THIS, 20, su + "|" + (string)sndVolume, "");
-}setupLinks() {
+}
+
+setupLinks() {
     fxLinks = []; fxBusyUntil = []; screenLink = -1;
     integer total = llGetNumberOfPrims(); integer i;
     for (i = 1; i <= total; i++) {
@@ -118,7 +113,7 @@ executeLine(string line) {
 }
 
 default {
-    state_entry() { setupLinks(); llOwnerSay("ROCKK STYLE v5.7 engine (FX=" + (string)llGetListLength(fxLinks) + ") | free=" + (string)llGetFreeMemory() + "/" + (string)llGetMemoryLimit()); if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in rockk_engine!"); llSetTimerEvent(0.2); preloadSounds(); llTriggerSound(sndBurst, sndVolume); llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndBurst + "|" + (string)sndVolume); hideImg(); }
+    state_entry() { setupLinks(); llOwnerSay("ROCKK STYLE v5.8 engine (FX=" + (string)llGetListLength(fxLinks) + ") | free=" + (string)llGetFreeMemory() + "/" + (string)llGetMemoryLimit()); if (llGetMemoryLimit() < 32768) llOwnerSay("ERRORE: attiva MONO in rockk_engine!"); llSetTimerEvent(0.2); preloadSounds(); llTriggerSound(sndBurst, sndVolume); llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndBurst + "|" + (string)sndVolume); hideImg(); }
     on_rez(integer p) { setupLinks(); }
     changed(integer change) { if (change & CHANGED_LINK) { if (llGetInventoryType("rockk_builder") == INVENTORY_NONE && llGetInventoryType("rockk_builder.lsl") == INVENTORY_NONE) setupLinks(); } if (change & CHANGED_INVENTORY) setupLinks(); }
     link_message(integer sender, integer num, string str, key id) { if (num == 1) executeLine(str); else if (num == 10) { hideImg(); clearFx(); } else if (num == 11) { preloadSounds(); llTriggerSound(sndFinale, sndVolume); llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndFinale + "|" + (string)sndVolume); llMessageLinked(LINK_THIS, 20, sndFinale + "|" + (string)sndVolume, ""); } }
