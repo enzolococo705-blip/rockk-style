@@ -157,9 +157,9 @@ openWeb(string section) {
         else if (id == reqCmd) { reqCmd = NULL_KEY; if (status == 200) lastMsg = ""; else lastMsg = tr("Ricevitore offline", "Receiver offline"); updateText(); }
     }
     listen(integer ch, string name, key id, string msg) {
-        if (ch == -774422 && llGetOwnerKey(id) == llGetOwner()) { if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; if (sp >= 0) su = llGetSubString(pl, 0, sp - 1); if (llStringLength(su) >= 32) llTriggerSound(su, 1.0); } return; }
+        if (ch == -774422 && llGetOwnerKey(id) == llGetOwner()) { if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; if (sp >= 0) su = llGetSubString(pl, 0, sp - 1); if (llStringLength(su) >= 32) llPlaySound(su, 1.0); } return; }
         if (ch == skyChan && llGetOwnerKey(id) == llGetOwner()) {
-            if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llTriggerSound(su, sv); }
+            if (llGetSubString(msg, 0, 3) == "SFX|") { string pl = llDeleteSubString(msg, 0, 3); integer sp = llSubStringIndex(pl, "|"); string su = pl; float sv = 1.0; if (sp >= 0) { su = llGetSubString(pl, 0, sp - 1); sv = (float)llDeleteSubString(pl, 0, sp); } if (llStringLength(su) >= 32) llPlaySound(su, sv); }
             else if (llGetSubString(msg, 0, 5) == "READY|" || llGetSubString(msg, 0, 3) == "URL|") {
                 skyObj = id; skyReady = 1; rezTimeout = 0.0;
                 integer sep = llSubStringIndex(msg, "|");

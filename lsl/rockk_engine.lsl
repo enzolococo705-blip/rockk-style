@@ -1,5 +1,9 @@
-// ROCKK STYLE v5.7 - rockk_engine.lsl (Mega espansione + suono diretto + SCREEN)
+// ROCKK STYLE v5.8 - rockk_engine.lsl (4 UUID Mixkit + HUD) (Mega espansione + suono diretto + SCREEN)
 string sndBurst = "431a8260-e280-2055-6c7b-a6f58d7d034b";
+string sndLaunch = "562e9953-25eb-9e8f-607e-da1774103abf";
+string sndCrackle = "497544bc-e876-3833-e61f-65a1b931e0a6";
+string sndLaunch = "562e9953-25eb-9e8f-607e-da1774103abf";
+string sndCrackle = "497544bc-e876-3833-e61f-65a1b931e0a6";
 string sndFinale = "cf808bb0-3e6e-4ee3-2fee-7ca03d60a0aa";
 float sndVolume = 1.0;
 integer dbgCount = 5;
@@ -17,16 +21,27 @@ vector imgCol = <1, 1, 1>;
 
 float clamp01(float v) { if (v < 0.0) return 0.0; if (v > 1.0) return 1.0; return v; }
 vector clampLocal(vector p) { if (llVecMag(p) > 50.0) return llVecNorm(p) * 50.0; return p; }
-preloadSounds() { llPreloadSound(sndBurst); llPreloadSound(sndFinale); }
+preloadSounds() { llPreloadSound(sndBurst); llPreloadSound(sndLaunch); llPreloadSound(sndCrackle); llPreloadSound(sndFinale); }
 
-playFxSound(string kind) {
-    if (dbgCount > 0) { dbgCount--; llOwnerSay("SFX: " + kind); }
-    llTriggerSound(sndBurst, sndVolume);
-    llRegionSayTo(llGetOwner(), -774422, "SFX|" + sndBurst + "|" + (string)sndVolume);
-    llMessageLinked(LINK_THIS, 20, sndBurst + "|" + (string)sndVolume, "");
+string pickSound(string kind) {
+    if (kind == "COMET" || kind == "FOUNTAIN" || kind == "SPIRAL" || kind == "WAVE") return sndLaunch;
+    if (kind == "STARRAIN" || kind == "SPARKLES" || kind == "TRAILS") return sndCrackle;
+    if (kind == "FINALE") return sndFinale;
+    return sndBurst;
 }
-
-setupLinks() {
+string pickSound(string kind) {
+    if (kind == "COMET" || kind == "FOUNTAIN" || kind == "SPIRAL" || kind == "WAVE") return sndLaunch;
+    if (kind == "STARRAIN" || kind == "SPARKLES" || kind == "TRAILS") return sndCrackle;
+    if (kind == "FINALE") return sndFinale;
+    return sndBurst;
+}
+playFxSound(string kind) {
+    string su = pickSound(kind);
+    if (dbgCount > 0) { dbgCount--; llOwnerSay("SFX: " + kind + " -> " + llGetSubString(su, 0, 7)); }
+    llTriggerSound(su, sndVolume);
+    llRegionSayTo(llGetOwner(), -774422, "SFX|" + su + "|" + (string)sndVolume);
+    llMessageLinked(LINK_THIS, 20, su + "|" + (string)sndVolume, "");
+}setupLinks() {
     fxLinks = []; fxBusyUntil = []; screenLink = -1;
     integer total = llGetNumberOfPrims(); integer i;
     for (i = 1; i <= total; i++) {
